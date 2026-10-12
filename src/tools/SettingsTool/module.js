@@ -85,9 +85,8 @@ module.exports = {
                 if (res.ok && res.status === 'latest') {
                     alert(`当前已是最新版本! (v${res.version})`);
                 } else if (res.ok && res.status === 'available') {
-                    if (confirm(`发现新版本 v${res.version}（当前 v${res.current || ''}），将打开 GitHub Releases 页面，请下载安装包覆盖安装。`)) {
-                        window.electron.openExternal('https://github.com/phpxcn/devkit/releases/latest');
-                    }
+                    // 主进程已弹出原生更新窗口（应用内下载 + 官方 SHA256 校验），这里仅作提示
+                    alert(`发现新版本 v${res.version}，已弹出更新窗口，可在窗口内查看下载与校验进度。`);
                 } else {
                     alert(`检查更新失败：${res.message}`);
                 }
