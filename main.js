@@ -22,7 +22,6 @@ const API_TIMEOUT = 12000;   // 官方 API（可信哈希来源）超时，失�
 const STALL_TIMEOUT = 20000; // 下载流：连续 20 秒收不到数据判定卡死，切换下一源
 
 let mainWindow = null;
-let updatePrompting = false; // 防止启动静默检查与手动检查同时弹窗
 
 // 配置应用名称
 app.setName('DevKit');
@@ -154,14 +153,15 @@ async function checkGitHubRelease() {
 
 /**
  * 按当前平台/架构返回 release 资产文件名（命名规则与 package.json artifactName 一致）：
- * win x64 → nsis exe；mac → 对应架构 dmg；linux 有 deb/AppImage 两种 → 返回 null 走下载页
+ * win x64 → nsis exe（支持 /S 静默安装）；mac → zip（ditto 解压后替换 .app 实现重启即新版，
+ * dmg 需手动拖拽无法自动更新）；linux 有 deb/AppImage 两种 → 返回 null 走下载页
  */
 function buildAssetPath(version) {
   if (process.platform === 'win32' && process.arch === 'x64') {
     return `DevKit-${version}-win-x64.exe`;
   }
   if (process.platform === 'darwin') {
-    return `DevKit-${version}-mac-${process.arch === 'arm64' ? 'arm64' : 'x64'}.dmg`;
+    return `DevKit-${version}-mac-${process.arch === 'arm64' ? 'arm64' : 'x64'}.zip`;
   }
   return null;
 }
@@ -192,11 +192,24 @@ async function fetchTrustedAsset(version) {
   throw lastErr;
 }
 
-// --- 应用内下载 + SHA256 校验 ---
-let progressWin = null;     // 下载进度窗口
-let downloadAbort = null;   // 当前下载的取消控制器
+// --- 应用内下载 + SHA256 校验（进度内嵌在设置页，不弹窗）---
+let downloadAbort = null;  // 当前下载的取消控制器
 
-const CANCEL_BUTTONS = [{ label: '取消', action: 'update-dl-cancel' }];
+// 更新状态机：idle/checking/available/preparing/downloading/verifying/installing/latest/error
+let updateState = { phase: 'idle' };
+
+// 忙碌阶段不允许重复触发检查/下载
+const BUSY_PHASES = ['preparing', 'downloading', 'verifying', 'installing'];
+
+/**
+ * 更新状态并广播到主窗口（设置页订阅渲染）
+ */
+function setUpdateState(patch) {
+  updateState = { ...updateState, ...patch };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('update-state', updateState);
+  }
+}
 
 function fmtMB(bytes) {
   return (bytes / 1048576).toFixed(1);
@@ -205,82 +218,6 @@ function fmtMB(bytes) {
 function fmtSpeed(bytesPerSec) {
   if (bytesPerSec >= 1048576) return `${(bytesPerSec / 1048576).toFixed(1)} MB/s`;
   return `${Math.round(bytesPerSec / 1024)} KB/s`;
-}
-
-// 下载进度窗口页面（内联，data URL 装载，体积远小于 2MB 上限）
-const PROGRESS_HTML = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><style>
-body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#171a21;color:#e6e8ee;padding:22px 24px;user-select:none}
-.title{font-size:14px;font-weight:600;margin-bottom:14px}
-.bar{height:8px;background:#2a2f3a;border-radius:4px;overflow:hidden}
-.fill{height:100%;width:0;background:#4c8dff;border-radius:4px;transition:width .2s}
-.meta{font-size:12px;color:#9aa3b2;margin-top:10px;display:flex;justify-content:space-between}
-.source{font-size:11px;color:#6b7484;margin-top:8px;word-break:break-all}
-.err{color:#ff7676;font-size:12px;line-height:1.6;margin-top:10px;display:none}
-.btns{margin-top:18px;text-align:right}
-button{background:#2a2f3a;color:#e6e8ee;border:1px solid #3a4150;border-radius:5px;padding:5px 14px;font-size:12px;cursor:pointer;margin-left:8px}
-button.primary{background:#4c8dff;border-color:#4c8dff;color:#fff}
-</style></head><body>
-<div class="title" id="title">正在准备下载更新…</div>
-<div class="bar"><div class="fill" id="fill"></div></div>
-<div class="meta"><span id="percent"></span><span id="size"></span><span id="speed"></span></div>
-<div class="source" id="source"></div>
-<div class="err" id="err"></div>
-<div class="btns" id="btns"></div>
-<script>
-const { ipcRenderer } = require('electron');
-const $ = (id) => document.getElementById(id);
-ipcRenderer.on('state', (_e, s) => {
-  $('title').textContent = s.title || '';
-  if (typeof s.percent === 'number') {
-    $('fill').style.width = s.percent + '%';
-    $('percent').textContent = Math.round(s.percent) + '%';
-  }
-  $('size').textContent = s.sizeText || '';
-  $('speed').textContent = s.speedText || '';
-  $('source').textContent = s.sourceText || '';
-  const err = $('err');
-  if (s.error) { err.style.display = 'block'; err.textContent = s.error; } else { err.style.display = 'none'; }
-  $('btns').innerHTML = '';
-  (s.buttons || []).forEach((b) => {
-    const el = document.createElement('button');
-    el.textContent = b.label;
-    if (b.primary) el.className = 'primary';
-    el.onclick = () => ipcRenderer.send(b.action);
-    $('btns').appendChild(el);
-  });
-});
-</script></body></html>`;
-
-/**
- * 打开下载进度窗口，页面加载完成后 resolve
- */
-function openProgressWindow() {
-  return new Promise((resolve) => {
-    progressWin = new BrowserWindow({
-      width: 420,
-      height: 300,
-      resizable: false,
-      minimizable: false,
-      maximizable: false,
-      parent: (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined,
-      title: '下载更新',
-      backgroundColor: '#171a21',
-      webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false }
-    });
-    progressWin.setMenuBarVisibility(false);
-    progressWin.webContents.once('did-finish-load', () => resolve(progressWin));
-    // 用户直接关窗等同取消下载
-    progressWin.on('closed', () => {
-      if (downloadAbort) downloadAbort.abort();
-      progressWin = null;
-    });
-    progressWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(PROGRESS_HTML));
-  });
-}
-
-function setProgressState(s) {
-  if (progressWin && !progressWin.isDestroyed()) progressWin.webContents.send('state', s);
 }
 
 /**
@@ -337,35 +274,87 @@ async function downloadCandidate(fileUrl, dest, asset, cancelSignal, onProgress)
 }
 
 /**
- * 唤起安装程序：
- * win → 启动 NSIS 安装包后退出应用（安装包在 temp，安装器会自行复制）；
- * mac → 打开 dmg 挂载镜像，用户拖拽安装（不退出）。
+ * Windows：NSIS 安装包静默安装（per-user 包无需 UAC），runAfterFinish 默认会重启应用
  */
-function launchInstaller(filePath) {
-  const err = shell.openPath(filePath);
-  if (err) return { ok: false, message: err };
-  return { ok: true, shouldQuit: process.platform === 'win32' };
+function installOnWindows(installerPath) {
+  const child = spawn(installerPath, ['/S'], { detached: true, stdio: 'ignore' });
+  child.unref();
 }
 
 /**
- * 校验型下载：镜像池优先（快），官方源兜底；每个候选源下载完即校验
- * 大小 + SHA256（哈希来自官方 API），任一不符则删除并切换下一源。
+ * macOS：ditto 解压 zip → 生成 detached 替换脚本（等应用退出后覆盖 .app 并重新打开）
  */
-async function performVerifiedDownload(asset) {
-  const tmpDir = path.join(app.getPath('temp'), 'devkit-update');
-  fs.rmSync(tmpDir, { recursive: true, force: true }); // 顺带清理历史安装包
-  fs.mkdirSync(tmpDir, { recursive: true });
-  const dest = path.join(tmpDir, asset.name);
+function installOnMac(zipPath, workDir) {
+  const extractDir = path.join(workDir, 'extract');
+  fs.rmSync(extractDir, { recursive: true, force: true });
+
+  const unzip = spawnSync('ditto', ['-x', '-k', zipPath, extractDir]);
+  if (unzip.status !== 0) throw new Error('安装包解压失败');
+
+  // zip 顶层为 productName 对应的 “工坊(DevKit).app”；再做一次目录兜底查找防命名变化
+  let newApp = path.join(extractDir, '工坊(DevKit).app');
+  if (!fs.existsSync(newApp)) {
+    const found = fs.readdirSync(extractDir).find((n) => n.endsWith('.app'));
+    if (!found) throw new Error('安装包中未找到 .app');
+    newApp = path.join(extractDir, found);
+  }
+
+  // 当前安装位置：app.getAppPath() = xxx.app/Contents/Resources/app.asar，上溯三级
+  const targetApp = path.resolve(app.getAppPath(), '../../..');
+  if (!targetApp.endsWith('.app')) throw new Error('当前应用不在标准 .app 包结构中');
+
+  const shq = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+  const script = [
+    '#!/bin/sh',
+    `OLD_PID=${process.pid}`,
+    // 等待旧应用退出
+    'while kill -0 "$OLD_PID" 2>/dev/null; do sleep 0.3; done',
+    'sleep 0.8',
+    `rm -rf ${shq(targetApp)}`,
+    `ditto ${shq(newApp)} ${shq(targetApp)}`,
+    'if [ $? -ne 0 ]; then open ' + shq(extractDir) + '; exit 0; fi',
+    `open ${shq(targetApp)}`,
+    // 清理临时文件与脚本自身
+    `rm -f ${shq(zipPath)}`,
+    `rm -rf ${shq(extractDir)}`,
+    `rm -f "$0"`
+  ].join('\n');
+  const scriptPath = path.join(workDir, 'apply-update.sh');
+  fs.writeFileSync(scriptPath, script, { mode: 0o755 });
+  const child = spawn('/bin/sh', [scriptPath], { detached: true, stdio: 'ignore' });
+  child.unref();
+}
+
+/**
+ * 校验型下载（无弹窗）：镜像池优先、官方源兜底，落盘即校验大小 + 官方 SHA256，
+ * 不符则删除切下一源；全部成功后按平台静默安装并退出应用，由安装流程自动重启新版。
+ */
+async function startVerifiedUpdate() {
+  if (BUSY_PHASES.includes(updateState.phase)) return;
+  const version = updateState.version;
+  if (!version) return;
+
+  // 1) 可信哈希锚点（只走官方 API）
+  setUpdateState({ phase: 'preparing', percent: 0, message: '正在获取官方校验信息…' });
+  let asset;
+  try {
+    asset = await fetchTrustedAsset(version);
+  } catch (e) {
+    setUpdateState({ phase: 'error', message: `无法获取官方校验信息：${(e && e.message) || e}` });
+    return;
+  }
+
+  // 2) 准备下载目录（顺带清理历史安装包）
+  const workDir = path.join(app.getPath('temp'), 'devkit-update');
+  fs.rmSync(workDir, { recursive: true, force: true });
+  fs.mkdirSync(workDir, { recursive: true });
+  const dest = path.join(workDir, asset.name);
 
   downloadAbort = new AbortController();
   const signal = downloadAbort.signal;
-  await openProgressWindow();
 
   const candidates = [
-    ...DOWNLOAD_MIRROR_PREFIXES.map((p, i) => ({
-      label: `国内加速镜像 ${i + 1}`,
-      url: p + asset.url
-    })),
+    ...DOWNLOAD_MIRROR_PREFIXES.map((p, i) => ({ label: `国内加速镜像 ${i + 1}`, url: p + asset.url })),
     { label: 'GitHub 官方源', url: asset.url }
   ];
 
@@ -374,36 +363,29 @@ async function performVerifiedDownload(asset) {
 
   for (const c of candidates) {
     if (signal.aborted) break;
-    setProgressState({
-      title: `正在从${c.label}下载…`,
-      percent: 0, sizeText: '', speedText: '', sourceText: c.url, buttons: CANCEL_BUTTONS
+    setUpdateState({
+      phase: 'downloading', percent: 0, loaded: 0, total: asset.size,
+      speedText: '', message: `正在从${c.label}下载…`
     });
     try {
       result = await downloadCandidate(c.url, dest, asset, signal, (p) => {
-        setProgressState({
-          title: `正在从${c.label}下载…`,
+        setUpdateState({
+          phase: 'downloading',
           percent: p.percent,
-          sizeText: `${fmtMB(p.loaded)} / ${fmtMB(p.total)} MB`,
+          loaded: p.loaded,
+          total: p.total,
           speedText: fmtSpeed(p.speed),
-          sourceText: c.url,
-          buttons: CANCEL_BUTTONS
+          message: `正在从${c.label}下载…`
         });
       });
       if (signal.aborted) break;
 
-      setProgressState({
-        title: '下载完成，正在校验 SHA256…',
-        percent: 100,
-        sizeText: `${fmtMB(result.size)} MB`,
-        speedText: '',
-        sourceText: c.url,
-        buttons: []
-      });
+      setUpdateState({ phase: 'verifying', percent: 100, message: '下载完成，正在校验 SHA256…' });
       const okSize = result.size === asset.size;
       const okHash = result.sha256 === asset.sha256;
       if (okSize && okHash) break;
 
-      // 校验不过：镜像文件可能被篡改或损坏，删除后切下一源（官方源在最后兜底）
+      // 校验不过：疑似被篡改或损坏，删除后切下一源（官方源最后兜底）
       lastErr = new Error(okSize ? 'SHA256 与官方记录不一致（疑似被篡改）' : '文件大小与官方记录不一致');
       result = null;
       fs.rmSync(dest, { force: true });
@@ -414,155 +396,93 @@ async function performVerifiedDownload(asset) {
     }
   }
 
-  // 用户取消：收尾关窗
+  // 用户取消
   if (signal.aborted) {
     try { fs.rmSync(dest, { force: true }); } catch (_) {}
     downloadAbort = null;
-    if (progressWin && !progressWin.isDestroyed()) progressWin.close();
+    setUpdateState({ phase: 'idle', percent: 0, message: '' });
     return;
   }
 
-  // 全部候选源失败：窗口内给官方页面手动下载入口
+  // 3) 全部候选源失败
   if (!result) {
-    setProgressState({
-      title: '更新下载失败',
-      percent: 100,
-      error: `所有下载源均失败：${(lastErr && lastErr.message) || '未知错误'}。可前往 GitHub 官方下载页手动下载。`,
-      sourceText: '',
-      buttons: [
-        { label: '打开官方下载页', action: 'update-dl-open-page' },
-        { label: '关闭', action: 'update-dl-close', primary: true }
-      ]
-    });
     downloadAbort = null;
+    setUpdateState({
+      phase: 'error',
+      percent: 100,
+      message: `所有下载源均失败：${(lastErr && lastErr.message) || '未知错误'}`
+    });
     return;
   }
 
-  // 校验通过，唤起安装
-  const r = launchInstaller(dest);
+  // 4) 校验通过，静默安装并退出（由安装流程自动重启新版）
   downloadAbort = null;
-  if (!r.ok) {
-    setProgressState({
-      title: '校验通过，但启动安装程序失败',
-      percent: 100,
-      error: r.message || String(r.message),
-      buttons: [
-        { label: '打开官方下载页', action: 'update-dl-open-page' },
-        { label: '关闭', action: 'update-dl-close', primary: true }
-      ]
-    });
-    return;
-  }
-  if (r.shouldQuit) {
-    setProgressState({
-      title: 'SHA256 校验通过，已启动安装程序',
-      percent: 100,
-      sourceText: '应用即将退出，请按安装向导完成升级。',
-      buttons: []
-    });
-    setTimeout(() => {
-      if (progressWin && !progressWin.isDestroyed()) progressWin.close();
-      app.quit();
-    }, 1500);
-  } else {
-    setProgressState({
-      title: 'SHA256 校验通过，已打开安装镜像',
-      percent: 100,
-      sourceText: '请在弹出的窗口中将 DevKit 拖入「应用程序」文件夹完成升级。',
-      buttons: [{ label: '关闭', action: 'update-dl-close', primary: true }]
-    });
-  }
-}
-
-/**
- * 发现新版后的交互入口：
- * linux → 打开发布页；win/mac → 先取官方可信哈希，成功则应用内校验下载，
- * 取不到官方哈希时保守降级（只给 GitHub 官方下载页，不提供镜像下载）。
- */
-async function promptUpdate(res) {
-  if (updatePrompting) return;
-  updatePrompting = true;
+  setUpdateState({ phase: 'installing', percent: 100, message: '校验通过，正在安装并重启…' });
   try {
-    const win = (mainWindow && !mainWindow.isDestroyed()) ? mainWindow : undefined;
-    const assetName = buildAssetPath(res.version);
-
-    // linux 有 deb/AppImage 两种格式，直接引导下载页
-    if (!assetName) {
-      const r = await dialog.showMessageBox(win, {
-        type: 'info',
-        title: '发现新版本',
-        message: `发现新版本 v${res.version}（当前 v${res.current}）`,
-        detail: 'Linux 提供 deb 与 AppImage 两种安装包，请在打开的页面中选择下载并覆盖安装。',
-        buttons: ['打开 GitHub 下载页', '以后再说'],
-        defaultId: 0,
-        cancelId: 1
-      });
-      if (r.response === 0) shell.openExternal(RELEASES_PAGE);
-      return;
+    if (process.platform === 'win32') {
+      installOnWindows(dest);
+    } else if (process.platform === 'darwin') {
+      installOnMac(dest, workDir);
     }
-
-    // 哈希信任锚点：只认官方 API
-    let asset;
-    try {
-      asset = await fetchTrustedAsset(res.version);
-    } catch (e) {
-      const r = await dialog.showMessageBox(win, {
-        type: 'warning',
-        title: '发现新版本',
-        message: `发现新版本 v${res.version}（当前 v${res.current}）`,
-        detail: `暂时无法从 GitHub 官方获取安装包校验信息（${(e && e.message) || e}），为安全起见不提供加速下载。是否打开官方下载页手动下载？`,
-        buttons: ['打开官方下载页', '以后再说'],
-        defaultId: 0,
-        cancelId: 1
-      });
-      if (r.response === 0) shell.openExternal(RELEASES_PAGE);
-      return;
-    }
-
-    const r = await dialog.showMessageBox(win, {
-      type: 'info',
-      title: '发现新版本',
-      message: `发现新版本 v${res.version}（当前 v${res.current}）`,
-      detail: '安装包将通过国内加速镜像下载，并以 GitHub 官方 SHA256 校验，防止传输被篡改，校验通过后才会安装。',
-      buttons: ['立即下载并校验（推荐）', '打开下载页', '以后再说'],
-      defaultId: 0,
-      cancelId: 2
-    });
-    if (r.response === 0) {
-      await performVerifiedDownload(asset);
-    } else if (r.response === 1) {
-      shell.openExternal(RELEASES_PAGE);
-    }
-  } finally {
-    updatePrompting = false;
+    setTimeout(() => app.quit(), 600);
+  } catch (e) {
+    setUpdateState({ phase: 'error', percent: 100, message: `启动安装失败：${(e && e.message) || e}` });
   }
 }
 
 /**
- * 启动后静默检查：发现新版才弹窗，失败静默（设置页可手动重查）
+ * 启动后静默检查：只更新状态（available），不弹窗、不自动下载；
+ * 用户进入设置页时由页面读取状态并自动开始下载，进度显示在“检查更新”按钮下方。
  */
 async function checkAndNotifyUpdate() {
   const res = await checkGitHubRelease();
-  if (res.ok && res.status === 'available') await promptUpdate(res);
+  if (res.ok && res.status === 'available' && buildAssetPath(res.version)) {
+    setUpdateState({ phase: 'available', version: res.version, current: res.current, message: '' });
+  }
 }
 
 ipcMain.handle('app:check-update', async () => {
   if (!app.isPackaged) {
     return { ok: false, message: '开发模式下不支持检查更新，请使用安装版验证' };
   }
+  if (BUSY_PHASES.includes(updateState.phase)) return { ok: true, status: 'busy' };
+
+  setUpdateState({ phase: 'checking', message: '' });
   const res = await checkGitHubRelease();
-  // 发现新版时主进程直接弹原生下载指引窗（含校验下载流程），页面无需再 confirm
-  if (res.ok && res.status === 'available') promptUpdate(res);
+  if (!res.ok) {
+    setUpdateState({ phase: 'error', message: res.message });
+    return res;
+  }
+  if (res.status === 'latest') {
+    setUpdateState({ phase: 'latest', version: res.version });
+    return res;
+  }
+
+  // linux 无单一自动更新资产，直接打开发布页
+  if (!buildAssetPath(res.version)) {
+    shell.openExternal(RELEASES_PAGE);
+    setUpdateState({ phase: 'idle' });
+    return { ok: true, status: 'available-manual', version: res.version };
+  }
+
+  // 置 available 并立即开始下载（渲染进程同时会收到状态广播）
+  setUpdateState({ phase: 'available', version: res.version, current: res.current, message: '' });
+  startVerifiedUpdate();
   return res;
 });
 
-// 下载进度窗口的按钮事件（窗口为内联页面，事件固定）
-ipcMain.on('update-dl-cancel', () => {
-  if (downloadAbort) downloadAbort.abort();
+// 设置页初始化时同步当前状态（启动时已发现新版则页面自动接续下载）
+ipcMain.handle('app:get-update-state', () => updateState);
+
+// 设置页在 available 状态下触发下载
+ipcMain.handle('app:start-update', () => {
+  startVerifiedUpdate();
+  return true;
 });
-ipcMain.on('update-dl-open-page', () => shell.openExternal(RELEASES_PAGE));
-ipcMain.on('update-dl-close', () => {
-  if (progressWin && !progressWin.isDestroyed()) progressWin.close();
+
+// 取消下载
+ipcMain.on('update-cancel', () => {
+  if (downloadAbort) downloadAbort.abort();
 });
 
 // 设置页“关于”显示的版本号：跟随 package.json version，无需手动改页面
@@ -627,7 +547,7 @@ if (!gotTheLock) {
 
     mainWindow.loadFile('index.html');
     
-    // 窗口加载后，如果是生产环境，静默检查更新（发现新版弹窗引导前往 GitHub 下载）
+    // 窗口加载后，生产环境静默检查更新（只更新状态；进入设置页后自动下载，进度内嵌页面）
     if (app.isPackaged) {
       checkAndNotifyUpdate();
     }

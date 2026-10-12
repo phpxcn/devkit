@@ -68,32 +68,120 @@ module.exports = {
             if (el && v) el.textContent = `版本 v${v} (Stable)`;
         });
 
-        // 手动下载兜底：GitHub Releases 页（应用内检查失败时用户可自行前往）
-        document.getElementById('update-fallback-link')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            window.electron.openExternal('https://github.com/phpxcn/devkit/releases/latest');
+        // --- 更新进度（状态机渲染，内嵌按钮下方；全程无弹窗、不显示下载地址）---
+        const btn = document.getElementById('btn-check-update');
+        const panel = document.getElementById('update-panel');
+        const $msg = document.getElementById('update-msg');
+        const $track = document.getElementById('update-track');
+        const $bar = document.getElementById('update-bar');
+        const $meta = document.getElementById('update-meta');
+        const $percent = document.getElementById('update-percent');
+        const $size = document.getElementById('update-size');
+        const $speed = document.getElementById('update-speed');
+        const $actions = document.getElementById('update-actions');
+        const $retry = document.getElementById('btn-update-retry');
+        const $cancel = document.getElementById('btn-update-cancel');
+
+        const BUSY_PHASES = ['checking', 'available', 'preparing', 'downloading', 'verifying', 'installing'];
+        let currentPhase = 'idle';
+        let hideTimer = null;
+
+        const fmtMB = (b) => (b / 1048576).toFixed(1);
+
+        const render = (s) => {
+            if (!s || !panel) return;
+            clearTimeout(hideTimer);
+            currentPhase = s.phase || 'idle';
+
+            // 每次渲染先复位，再按 phase 打开需要的部分
+            panel.style.display = 'block';
+            $track.style.display = 'none';
+            $meta.style.display = 'none';
+            $actions.style.display = 'none';
+            $retry.style.display = 'none';
+            $cancel.style.display = 'none';
+            $msg.style.color = 'var(--text-secondary)';
+            btn.disabled = BUSY_PHASES.includes(currentPhase);
+            btn.textContent = currentPhase === 'checking' ? '检查中…' : '检查更新';
+
+            switch (currentPhase) {
+                case 'checking':
+                    $msg.textContent = '正在检查更新…';
+                    break;
+                case 'available':
+                    $msg.textContent = `发现新版本 v${s.version}，准备下载…`;
+                    break;
+                case 'preparing':
+                    $msg.textContent = s.message || '正在准备下载…';
+                    break;
+                case 'downloading': {
+                    $msg.textContent = s.message || '正在下载更新…';
+                    $track.style.display = 'block';
+                    $meta.style.display = 'flex';
+                    $actions.style.display = 'block';
+                    $cancel.style.display = 'inline-block';
+                    const pct = Math.max(0, Math.min(100, s.percent || 0));
+                    $bar.style.width = `${pct}%`;
+                    $percent.textContent = `${Math.round(pct)}%`;
+                    $size.textContent = s.total ? `${fmtMB(s.loaded || 0)} / ${fmtMB(s.total)} MB` : '';
+                    $speed.textContent = s.speedText || '';
+                    break;
+                }
+                case 'verifying':
+                    $msg.textContent = '下载完成，正在校验 SHA256…';
+                    $track.style.display = 'block';
+                    $bar.style.width = '100%';
+                    break;
+                case 'installing':
+                    $msg.textContent = '校验通过，正在安装并重启…';
+                    $track.style.display = 'block';
+                    $bar.style.width = '100%';
+                    break;
+                case 'latest':
+                    $msg.textContent = `当前已是最新版本 (v${s.version})`;
+                    hideTimer = setTimeout(() => { panel.style.display = 'none'; }, 3000);
+                    break;
+                case 'error':
+                    $msg.textContent = `更新失败：${s.message || '未知错误'}`;
+                    $msg.style.color = 'var(--danger)';
+                    $actions.style.display = 'block';
+                    $retry.style.display = 'inline-block';
+                    break;
+                case 'idle':
+                default:
+                    panel.style.display = 'none';
+                    currentPhase = 'idle';
+            }
+        };
+
+        // 订阅主进程状态推送；工具卸载时取消订阅，避免重复进入设置页造成监听叠加
+        const offState = window.electron.onUpdateState?.(render);
+        window.onToolUnload = () => {
+            clearTimeout(hideTimer);
+            if (offState) offState();
+        };
+
+        // 手动检查：发现新版后主进程自动开始下载，UI 完全由状态推送驱动
+        btn?.addEventListener('click', () => {
+            if (BUSY_PHASES.includes(currentPhase)) return;
+            window.electron.checkForUpdate();
         });
 
-        // 按钮交互：查询 GitHub 最新版本，发现新版引导用户打开 Release 页手动下载
-        const btn = document.getElementById('btn-check-update');
-        btn?.addEventListener('click', async () => {
-            const original = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = '检查中…';
-            try {
-                const res = await window.electron.checkForUpdate();
-                if (res.ok && res.status === 'latest') {
-                    alert(`当前已是最新版本! (v${res.version})`);
-                } else if (res.ok && res.status === 'available') {
-                    // 主进程已弹出原生更新窗口（应用内下载 + 官方 SHA256 校验），这里仅作提示
-                    alert(`发现新版本 v${res.version}，已弹出更新窗口，可在窗口内查看下载与校验进度。`);
-                } else {
-                    alert(`检查更新失败：${res.message}`);
-                }
-            } finally {
-                btn.disabled = false;
-                btn.textContent = original;
-            }
+        // 失败重试：重新走一遍检查（有新版即自动下载）
+        $retry?.addEventListener('click', () => {
+            window.electron.checkForUpdate();
+        });
+
+        // 取消下载（主进程中止后会把状态置回 idle）
+        $cancel?.addEventListener('click', () => {
+            window.electron.cancelUpdate();
+        });
+
+        // 进入设置页时同步已有状态：下载中则接续显示进度；启动检查已发现新版则自动开始下载
+        window.electron.getUpdateState?.().then((s) => {
+            if (!s || s.phase === 'idle') return;
+            render(s);
+            if (s.phase === 'available') window.electron.startUpdate?.();
         });
     },
 
