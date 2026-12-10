@@ -7,7 +7,12 @@
     <button class="btn-tab" data-op="remove">删页</button>
     <button class="btn-tab" data-op="rotate">旋转</button>
     <button class="btn-tab" data-op="compress">压缩</button>
+    <button class="btn-tab" data-op="encrypt">加密</button>
     <button class="btn-tab" data-op="decrypt">解密</button>
+    <button class="btn-tab" data-op="toimg">转图片</button>
+    <button class="btn-tab" data-op="todocx">转 Word</button>
+    <button class="btn-tab" data-op="toxlsx">转 Excel</button>
+    <button class="btn-tab" data-op="topptx">转 PPT</button>
     <button class="btn-tab" data-op="office2pdf">Office 转 PDF</button>
   </div>
 
@@ -47,7 +52,7 @@
   </section>
 
   <p class="pdf-note">
-    PDF 转 Word / Excel / PPT / 图片，以及 PDF 加密，需要额外的原生引擎（pdfium、qpdf 或 LibreOffice 组件），当前版本没有随包提供。
-    Office 转 PDF 需要本机安装 LibreOffice。
+    转图片 / 转 PPT 会用 pdfium 渲染原页，版式与原文件一致；转 Word 抽取文字（可编辑），扫描件会提示改用图片或 PPT；转 Excel 按行还原文本，适合表格型 PDF。
+    加密采用 RC4-128，权限全部放开但打开需要密码。Office 转 PDF 需要本机安装 LibreOffice。
   </p>
 </div>

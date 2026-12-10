@@ -189,3 +189,14 @@
 @media (max-width: 860px) {
   .pdf-tabs { align-self: stretch; }
 }
+/* 目录选择：标签在上，输入框与按钮一行 */
+.pdf-options .field-dir-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.pdf-options .field-dir-row input {
+  min-width: 0;
+}

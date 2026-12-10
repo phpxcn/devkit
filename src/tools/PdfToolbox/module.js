@@ -62,7 +62,7 @@ const OPS = {
           { value: '270', label: '顺时针 270°' }
         ]
       },
-      { id: 'range', type: 'text', label: '页码范围', placeholder: 'all', value: 'all' }
+      { id: 'range', type: 'text', label: '页码范围', placeholder: '留空=全部，如 1-3,5', value: '' }
     ]
   },
   compress: {
@@ -80,6 +80,64 @@ const OPS = {
     accept: ['pdf'],
     runLabel: '解密',
     options: [{ id: 'password', type: 'password', label: '密码', placeholder: '没有密码可留空' }]
+  },
+  encrypt: {
+    title: '加密 PDF',
+    hint: '加上打开密码，权限全部放开但打开需要输入密码',
+    multiple: false,
+    accept: ['pdf'],
+    runLabel: '加密',
+    options: [
+      { id: 'password', type: 'password', label: '打开密码', placeholder: '必填，最多 32 个字符' },
+      { id: 'owner', type: 'password', label: '所有者密码（可选）', placeholder: '留空则与打开密码相同' }
+    ]
+  },
+  toimg: {
+    title: 'PDF 转图片',
+    hint: '每页导出一张 PNG，输出到指定目录',
+    multiple: false,
+    accept: ['pdf'],
+    runLabel: '导出图片',
+    options: [
+      { id: 'outDir', type: 'dir', label: '输出目录' },
+      { id: 'scale', type: 'select', label: '清晰度', fixed: true, value: '2', options: [
+        { value: '1', label: '标准（72dpi）' },
+        { value: '2', label: '高清（144dpi，推荐）' },
+        { value: '3', label: '超清（216dpi）' }
+      ] },
+      { id: 'range', type: 'text', label: '页码范围', placeholder: '留空=全部，如 1-3,5', value: '' }
+    ]
+  },
+  todocx: {
+    title: 'PDF 转 Word',
+    hint: '抽取文字按页生成 docx，可继续编辑；扫描件会提示改用图片或 PPT',
+    multiple: false,
+    accept: ['pdf'],
+    runLabel: '转 Word',
+    options: [{ id: 'range', type: 'text', label: '页码范围', placeholder: '留空=全部，如 1-3,5', value: '' }]
+  },
+  toxlsx: {
+    title: 'PDF 转 Excel',
+    hint: '每页一个工作表，按行还原文本；适合规整的表格型 PDF',
+    multiple: false,
+    accept: ['pdf'],
+    runLabel: '转 Excel',
+    options: [{ id: 'range', type: 'text', label: '页码范围', placeholder: '留空=全部，如 1-3,5', value: '' }]
+  },
+  topptx: {
+    title: 'PDF 转 PPT',
+    hint: '每页一张整屏图片，版式与页面完全一致',
+    multiple: false,
+    accept: ['pdf'],
+    runLabel: '转 PPT',
+    options: [
+      { id: 'scale', type: 'select', label: '清晰度', fixed: true, value: '2', options: [
+        { value: '1', label: '标准（72dpi）' },
+        { value: '2', label: '高清（144dpi，推荐）' },
+        { value: '3', label: '超清（216dpi）' }
+      ] },
+      { id: 'range', type: 'text', label: '页码范围', placeholder: '留空=全部，如 1-3,5', value: '' }
+    ]
   },
   office2pdf: {
     title: 'Office 转 PDF',
@@ -177,6 +235,7 @@ export default {
         wrap.appendChild(label);
 
         let input;
+        let inRow = false;
         if (item.type === 'select') {
           input = document.createElement('select');
           input.className = 'f-select-modern';
@@ -186,6 +245,28 @@ export default {
             opt.textContent = o.label;
             input.appendChild(opt);
           });
+          if (item.value) input.value = item.value;
+        } else if (item.type === 'dir') {
+          wrap.className = 'field field-dir';
+          input = document.createElement('input');
+          input.className = 'f-input-modern';
+          input.type = 'text';
+          input.readOnly = true;
+          input.placeholder = '运行时会自动询问';
+          const pick = document.createElement('button');
+          pick.className = 'btn btn-secondary btn-sm';
+          pick.type = 'button';
+          pick.textContent = '选择';
+          pick.addEventListener('click', async () => {
+            const dir = await askDir();
+            if (dir) input.value = dir;
+          });
+          input.dataset.id = item.id;
+          const row = document.createElement('div');
+          row.className = 'field-dir-row';
+          row.append(input, pick);
+          wrap.appendChild(row);
+          inRow = true;
         } else {
           input = document.createElement('input');
           input.className = 'f-input-modern';
@@ -194,7 +275,7 @@ export default {
           if (item.value) input.value = item.value;
         }
         input.dataset.id = item.id;
-        wrap.appendChild(input);
+        if (!inRow) wrap.appendChild(input);
         optionsHost.appendChild(wrap);
       });
     }
@@ -288,13 +369,17 @@ export default {
     tabs.forEach((tab) => tab.addEventListener('click', () => switchOp(tab.dataset.op)));
 
     /* ── 对话框 ── */
-    async function askSave(defaultName) {
+    const SAVE_FILTERS = {
+      pdf: { name: 'PDF', extensions: ['pdf'] },
+      docx: { name: 'Word 文档', extensions: ['docx'] },
+      xlsx: { name: 'Excel 表格', extensions: ['xlsx'] },
+      pptx: { name: 'PowerPoint 演示文稿', extensions: ['pptx'] }
+    };
+
+    async function askSave(defaultName, kind = 'pdf') {
       const res = await window.devkit.showSaveDialog({
         defaultPath: defaultName,
-        filters: [
-          { name: 'PDF', extensions: ['pdf'] },
-          { name: '所有文件', extensions: ['*'] }
-        ]
+        filters: [SAVE_FILTERS[kind] || SAVE_FILTERS.pdf, { name: '所有文件', extensions: ['*'] }]
       });
       return res && !res.canceled ? res.filePath : '';
     }
@@ -393,6 +478,57 @@ export default {
           if (!out) return setStatus('已取消', '');
           await window.devkit.pdf.decrypt(src, opts.password || '', out);
           setStatus('解密完成', 'ok');
+          return;
+        }
+
+        if (op === 'encrypt') {
+          if (!opts.password) return setStatus('请先设置打开密码', 'error');
+          const out = await askSave(`${srcStem}-加密.pdf`, 'pdf');
+          if (!out) return setStatus('已取消', '');
+          await window.devkit.pdf.encrypt(src, opts.password, opts.owner || '', out);
+          setStatus(`已加密 ${baseName(out)}，打开时需要输入密码`, 'ok');
+          return;
+        }
+
+        if (op === 'toimg') {
+          const outDir = opts.outDir || (await askDir());
+          if (!outDir) return setStatus('已取消', '');
+          const files = await window.devkit.pdf.toImages(
+            src,
+            outDir,
+            opts.range || 'all',
+            Number(opts.scale || 2)
+          );
+          setStatus(`已导出 ${files.length} 张 PNG 到所选目录`, 'ok');
+          return;
+        }
+
+        if (op === 'todocx') {
+          const out = await askSave(`${srcStem}.docx`, 'docx');
+          if (!out) return setStatus('已取消', '');
+          const pages = await window.devkit.pdf.toDocx(src, out, opts.range || 'all');
+          setStatus(`已生成 Word 文档，共 ${pages} 页文本`, 'ok');
+          return;
+        }
+
+        if (op === 'toxlsx') {
+          const out = await askSave(`${srcStem}.xlsx`, 'xlsx');
+          if (!out) return setStatus('已取消', '');
+          const sheets = await window.devkit.pdf.toXlsx(src, out, opts.range || 'all');
+          setStatus(`已生成表格，共 ${sheets} 个工作表`, 'ok');
+          return;
+        }
+
+        if (op === 'topptx') {
+          const out = await askSave(`${srcStem}.pptx`, 'pptx');
+          if (!out) return setStatus('已取消', '');
+          const slides = await window.devkit.pdf.toPptx(
+            src,
+            out,
+            opts.range || 'all',
+            Number(opts.scale || 2)
+          );
+          setStatus(`已生成演示文稿，共 ${slides} 屏`, 'ok');
           return;
         }
 

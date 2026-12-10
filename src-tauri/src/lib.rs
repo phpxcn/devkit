@@ -1,6 +1,6 @@
 pub mod commands;
 
-use commands::{convert, excel, fsx, hash, pdf};
+use commands::{convert, excel, fsx, hash, pdf, pdf_convert, pdf_encrypt};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -31,6 +31,11 @@ pub fn run() {
             pdf::pdf_rotate,
             pdf::pdf_decrypt,
             pdf::pdf_compress,
+            pdf_convert::pdf_to_images,
+            pdf_convert::pdf_to_pptx,
+            pdf_convert::pdf_to_docx,
+            pdf_convert::pdf_to_xlsx,
+            pdf_encrypt::pdf_encrypt,
             // Excel
             excel::xlsx_read,
             excel::xlsx_write,

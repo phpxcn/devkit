@@ -48,6 +48,12 @@ export const devkit = {
     removePages: (path, ranges, out) => invoke('pdf_delete_pages', { path, ranges, out }),
     rotate: (path, ranges, degrees, out) => invoke('pdf_rotate', { path, ranges, degrees, out }),
     decrypt: (path, password, out) => invoke('pdf_decrypt', { path, password, out }),
+    encrypt: (path, userPassword, ownerPassword, out) =>
+      invoke('pdf_encrypt', { path, userPassword, ownerPassword, out }),
+    toImages: (path, outDir, range, scale) => invoke('pdf_to_images', { path, outDir, range, scale }),
+    toPptx: (path, out, range, scale) => invoke('pdf_to_pptx', { path, out, range, scale }),
+    toDocx: (path, out, range) => invoke('pdf_to_docx', { path, out, range }),
+    toXlsx: (path, out, range) => invoke('pdf_to_xlsx', { path, out, range }),
     compress: (path, out) => invoke('pdf_compress', { path, out })
   },
 

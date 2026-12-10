@@ -16,7 +16,7 @@ fn err<E: std::fmt::Display>(ctx: &str, e: E) -> String {
 }
 
 /// 解析 "all" / "1-3,5,8-10" 形式的页码表达式，返回升序去重的 1 基页码
-fn parse_pages(spec: &str, total: u32) -> Result<Vec<u32>, String> {
+pub(crate) fn parse_pages(spec: &str, total: u32) -> Result<Vec<u32>, String> {
     let s = spec.trim();
     if s.is_empty() || s.eq_ignore_ascii_case("all") {
         return Ok((1..=total).collect());

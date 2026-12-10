@@ -49,6 +49,9 @@
     "longDescription": "专业开发者的一站式效率工具箱",
     "macOS": {
       "minimumSystemVersion": "10.15"
-    }
+    },
+    "resources": [
+      "resources/pdfium/*"
+    ]
   }
 }

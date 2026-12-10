@@ -58,6 +58,24 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # 仓库里只提交了 macOS 的 pdfium，另外两个平台在构建前补齐
+      - name: Fetch pdfium (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: bash
+        run: |
+          curl -sSL https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz -o pdfium.tgz
+          tar xzf pdfium.tgz
+          mkdir -p src-tauri/resources/pdfium
+          cp bin/pdfium.dll src-tauri/resources/pdfium/
+
+      - name: Fetch pdfium (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          curl -sSL https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-x64.tgz -o pdfium.tgz
+          tar xzf pdfium.tgz
+          mkdir -p src-tauri/resources/pdfium
+          cp lib/libpdfium.so src-tauri/resources/pdfium/
+
       - name: Build & upload
         uses: tauri-apps/tauri-action@v0
         env:

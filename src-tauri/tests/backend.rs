@@ -1,6 +1,6 @@
 //! 后端命令的集成测试：用真实文件跑通 Excel 读写、PDF 合并/提取与哈希。
 
-use devkit_lib::commands::{excel, hash, pdf};
+use devkit_lib::commands::{excel, hash, pdf, pdf_convert, pdf_encrypt};
 use lopdf::{dictionary, Document, Object, Stream};
 use std::path::{Path, PathBuf};
 
@@ -163,4 +163,110 @@ fn hash_matches_known_vectors() {
         hash::hash_file(path.to_string_lossy().to_string(), "sha256".into()).unwrap(),
         hash::hash_text("abc".into(), "sha256".into()).unwrap()
     );
+}
+#[test]
+fn pdf_to_images_renders_png() {
+    let dir = tmp_dir();
+    let src = dir.join("img-src.pdf");
+    make_pdf(&src, 2);
+    let out_dir = dir.join("png");
+    let files = pdf_convert::pdf_to_images(
+        src.to_string_lossy().to_string(),
+        out_dir.to_string_lossy().to_string(),
+        None,
+        Some(1.5),
+    )
+    .expect("渲染 PDF");
+    assert_eq!(files.len(), 2, "2 页应导出 2 张图");
+    for f in &files {
+        let bytes = std::fs::read(f).expect("读取 PNG");
+        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n", "应为合法 PNG");
+        assert!(bytes.len() > 1000, "图片不应是空白占位");
+    }
+}
+
+#[test]
+fn pdf_to_docx_and_pptx_and_xlsx() {
+    use std::io::Read;
+    let dir = tmp_dir();
+    let src = dir.join("conv-src.pdf");
+    make_pdf(&src, 2);
+    let src_s = src.to_string_lossy().to_string();
+
+    let docx = dir.join("out.docx");
+    let pages = pdf_convert::pdf_to_docx(
+        src_s.clone(),
+        docx.to_string_lossy().to_string(),
+        None,
+    )
+    .expect("转 Word");
+    assert_eq!(pages, 2);
+    let bytes = std::fs::read(&docx).expect("读取 docx");
+    assert_eq!(&bytes[..2], b"PK", "docx 应是 zip 容器");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("word/document.xml"));
+    assert!(text.contains("DevKit"), "正文应包含原文");
+
+    let pptx = dir.join("out.pptx");
+    let slides =
+        pdf_convert::pdf_to_pptx(src_s.clone(), pptx.to_string_lossy().to_string(), None, None)
+            .expect("转 PPT");
+    assert_eq!(slides, 2);
+    let bytes = std::fs::read(&pptx).expect("读取 pptx");
+    assert_eq!(&bytes[..2], b"PK");
+    let text = String::from_utf8_lossy(&bytes);
+    for name in [
+        "ppt/presentation.xml",
+        "ppt/slides/slide1.xml",
+        "ppt/slides/slide2.xml",
+        "ppt/media/image1.png",
+        "ppt/slideMasters/slideMaster1.xml",
+        "ppt/theme/theme1.xml",
+    ] {
+        assert!(text.contains(name), "pptx 缺少 {name}");
+    }
+
+    let xlsx = dir.join("out.xlsx");
+    let sheets =
+        pdf_convert::pdf_to_xlsx(src_s, xlsx.to_string_lossy().to_string(), None).expect("转 Excel");
+    assert_eq!(sheets, 2);
+    let wb = excel::xlsx_read(xlsx.to_string_lossy().to_string(), None).expect("读回表格");
+    assert_eq!(wb.sheets.len(), 2);
+    let flat: String = wb.sheets[0]
+        .rows
+        .iter()
+        .flatten()
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(flat.contains("DevKit"), "表格内容应包含原文，实际: {flat}");
+
+    let _ = Read::read(&mut std::io::empty(), &mut []);
+}
+
+#[test]
+fn pdf_encrypt_then_decrypt() {
+    let dir = tmp_dir();
+    let src = dir.join("enc-src.pdf");
+    make_pdf(&src, 1);
+    let enc = dir.join("enc.pdf");
+
+    pdf_encrypt::pdf_encrypt(
+        src.to_string_lossy().to_string(),
+        "open123".into(),
+        String::new(),
+        enc.to_string_lossy().to_string(),
+    )
+    .expect("加密 PDF");
+
+    let loaded = Document::load(&enc).expect("加载加密 PDF");
+    assert!(loaded.is_encrypted(), "输出应为加密文档");
+
+    let mut doc = Document::load(&enc).unwrap();
+    doc.decrypt("open123").expect("用正确密码解密");
+    let text = doc.extract_text(&[1]).unwrap_or_default();
+    assert!(text.contains("DevKit"), "解密后应能读到原文，实际: {text}");
+
+    let mut wrong = Document::load(&enc).unwrap();
+    assert!(wrong.decrypt("bad-password").is_err(), "错误密码应失败");
 }

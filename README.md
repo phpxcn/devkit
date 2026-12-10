@@ -59,7 +59,7 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | 前端小工具 | 颜色格式、px/rem、UUID 等 |
 | Cron 解析 | 纯 JS，下次执行时间预测 |
 | MD 转 PDF | marked 预览 + 三套预览主题；导出走 Rust `html_to_pdf`，另可导出 HTML |
-| PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 解密 / Office 转 PDF，全部基于 Rust |
+| PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 加密 / 解密 / 转图片 / 转 Word / 转 Excel / 转 PPT / Office 转 PDF（14 项），全部基于 Rust |
 | 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测、恢复默认、版本与发布页 |
 
 ## 界面
@@ -80,23 +80,43 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | 文件 | `read_text_file` / `write_text_file` / `read_binary_base64` / `write_binary_base64` | 文本与二进制读写 |
 | 文件 | `path_exists` / `file_meta` / `read_dir` / `temp_path` / `copy_file` | 元信息、目录、临时路径、产物落盘 |
 | 哈希 | `hash_text` / `hash_file` | md5 / sha1 / sha256 / sha512，流式读大文件 |
-| PDF | `pdf_info` / `pdf_merge` / `pdf_split` / `pdf_extract` / `pdf_delete_pages` / `pdf_rotate` / `pdf_decrypt` / `pdf_compress` | 基于 lopdf，纯 Rust 无外部依赖 |
+| PDF | `pdf_info` / `pdf_merge` / `pdf_split` / `pdf_extract` / `pdf_delete_pages` / `pdf_rotate` / `pdf_decrypt` / `pdf_compress` | 基于 lopdf |
+| PDF 转换 | `pdf_to_images` / `pdf_to_pptx` / `pdf_to_docx` / `pdf_to_xlsx` | 转图片与 PPT 走 pdfium 渲染；转 Word/Excel 走文字抽取 + 手写 OOXML |
+| PDF 加密 | `pdf_encrypt` | 自实现 Standard Security Handler（RC4-128，V=2 / R=3） |
 | Excel | `xlsx_read` / `xlsx_write` | calamine 读、rust_xlsxwriter 写，支持多表与表头加粗 |
 | 转换 | `detect_libreoffice` / `office_to_pdf` / `html_to_pdf` | 复用系统 LibreOffice 无头转换 |
 | 应用 | `app_version` | 版本号来自 Cargo.toml |
 
 PDF 页码范围统一语义：`all` 或 `1-3,5,8-10`（1 基、自动升序去重）。
 
+## PDF 渲染与转换
+
+PDF 转图片、转 PPT 需要真正的栅格化，本项目统一走 **pdfium**（Chromium 同款引擎），三个平台行为一致。
+
+- 渲染库放在 `src-tauri/resources/pdfium/`，由 `tauri.conf.json` 的 `bundle.resources` 打进安装包。macOS 用 `libpdfium.dylib`（7.7MB），Windows 用 `pdfium.dll`，Linux 用 `libpdfium.so`。
+- 运行时查找顺序：`DEVKIT_PDFIUM_LIB` 环境变量 → 可执行文件同级 / `pdfium/` 子目录 → macOS `Contents/Resources/{pdfium,resources/pdfium}/` → 开发期 `src-tauri/resources/pdfium/` → 系统库。找不到时命令返回中文提示，不崩溃。
+- 转 Word / Excel 不重排版面：Word 逐页抽文字（可编辑，扫描件会提示改用图片或 PPT），Excel 每页一个工作表、按 Tab 或连续空格切列。
+- 加密用 RC4-128 自实现，权限全放开但打开需要密码；解密走 `pdf_decrypt`。
+
+### 跨平台构建
+
+`src-tauri/resources/pdfium/` 里只提交了 macOS 版。另外两个平台需在打包前放进同名目录（CI 从 pdfium-binaries 下载）：
+
+```bash
+# Windows
+curl -L https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-win-x64.tgz | tar xz
+cp bin/pdfium.dll src-tauri/resources/pdfium/
+# Linux
+curl -L https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-linux-x64.tgz | tar xz
+cp lib/libpdfium.so src-tauri/resources/pdfium/
+```
+
 ## 能力边界
 
-旧版的四类 PDF 能力当前**没有**提供，因为纯 Rust 侧没有对应能力，而随包引入 pdfium（+10~15MB）与「缩减开销」的目标冲突：
-
-1. PDF 转 Word / Excel / PPT：需要版面分析 + 重建 Office 文档。
-2. PDF 转图片：需要 PDF 渲染器（pdfium / mupdf）。
-3. PDF 加密：`lopdf` 可读可解密，写加密需手工构造 `EncryptionState`。
-4. PDF 转 Markdown / HTML 的结构化提取。
-
-PDF 工具箱界面底部有对应脚注说明。若确需，建议按使用频率再决定接入 pdfium 或 qpdf。
+- PDF 转 Word / Excel 是**文字级**转换，不做版面还原：多栏、表格边框、图片不会保留，需要原样呈现请用转图片或转 PPT。
+- PDF 转 PPT 每页是一张铺满整屏的图片，可在 PowerPoint 里加批注、改顺序，但文字不可编辑。
+- PDF 转 Markdown / HTML 的结构化提取仍未提供。
+- 加密只支持 RC4-128（AES-256 会增加解密端兼容成本）。
 
 Markdown → PDF 走 LibreOffice 转换（`html_to_pdf`），对 CSS 的支持弱于旧版 Chromium `printToPDF`，复杂排版（分栏、绝对定位、网络字体）会有偏差；没装 LibreOffice 时可用「导出 HTML」再用浏览器打印。
 
@@ -106,7 +126,9 @@ Markdown → PDF 走 LibreOffice 转换（`html_to_pdf`），对 CSS 的支持�
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-覆盖哈希已知向量、xlsx 写读往返、PDF 合并/拆分/提取/删页。
+覆盖：哈希已知向量、xlsx 写读往返、PDF 合并/拆分/提取/删页、加密后解密往返、pdfium 真实渲染出 PNG、docx/pptx/xlsx 结构校验。
+
+渲染测试依赖 `src-tauri/resources/pdfium/` 下的库；也可用 `DEVKIT_PDFIUM_LIB=/abs/path/libpdfium.dylib` 指定。
 
 ## 关于旧版
 
