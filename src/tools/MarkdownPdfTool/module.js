@@ -3,6 +3,7 @@
  * 想自己排版也可以导出 HTML，在浏览器里 ⌘P 存成 PDF。
  */
 import { marked } from 'marked';
+import { bindDropZone } from '../../dropzone.js';
 
 marked.setOptions({ gfm: true, breaks: true });
 
@@ -197,11 +198,33 @@ body { padding: 0; margin: 0; }
       }
     });
 
+    // 拖入 .md / .txt 直接载入
+    const dropTarget = document.querySelector('#md-pdf-input').closest('.md-pdf-card');
+    let unbindDrop = () => {};
+    bindDropZone({
+      zone: dropTarget,
+      onFiles: async (paths) => {
+        const path = paths.find((p) => /\.(md|markdown|txt)$/i.test(p)) || paths[0];
+        try {
+          const text = await window.devkit.readTextFile(path);
+          input.value = text;
+          renderPreview();
+          updateStats();
+          setStatus(`已载入 ${path.split(/[\\/]/).pop()}`, 'ok');
+        } catch (err) {
+          setStatus(`读取失败：${err.message || err}`, 'error');
+        }
+      }
+    }).then((fn) => {
+      unbindDrop = fn;
+    });
+
     applyPreviewTheme();
     renderPreview();
     updateStats();
 
     return () => {
+      unbindDrop();
       clearTimeout(timer);
       if (styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
     };

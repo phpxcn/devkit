@@ -3,6 +3,8 @@
  * 全部走 Rust 后端（lopdf + LibreOffice），不在渲染进程里搬运二进制。
  */
 
+import { bindDropZone } from '../../dropzone.js';
+
 const OPS = {
   info: {
     title: 'PDF 信息',
@@ -351,19 +353,12 @@ export default {
     });
 
     dropZone.addEventListener('click', pickFiles);
-    dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropZone.classList.add('dragover');
-    });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', async (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      const paths = Array.from(e.dataTransfer.files || [])
-        .map((f) => f.path || '')
-        .filter(Boolean);
-      if (paths.length) await addFiles(paths);
-      else setStatus('没有读到拖入的文件路径，请改用「选择文件」', 'error');
+    let unbindDrop = () => {};
+    bindDropZone({
+      zone: dropZone,
+      onFiles: (paths) => addFiles(paths)
+    }).then((fn) => {
+      unbindDrop = fn;
     });
 
     tabs.forEach((tab) => tab.addEventListener('click', () => switchOp(tab.dataset.op)));
@@ -556,6 +551,7 @@ export default {
 
     switchOp('info');
     return () => {
+      unbindDrop();
       files = [];
     };
   }

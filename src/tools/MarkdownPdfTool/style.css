@@ -141,3 +141,8 @@
     border-top: 1px solid var(--border-color);
   }
 }
+/* 拖入文件时高亮 */
+.md-pdf-card.dragover {
+  outline: 2px dashed var(--accent-color);
+  outline-offset: -2px;
+}
