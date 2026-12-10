@@ -1,6 +1,6 @@
 pub mod commands;
 
-use commands::{convert, excel, fsx, hash, pdf, pdf_convert, pdf_encrypt};
+use commands::{convert, excel, fsx, hash, md_pdf, pdf, pdf_convert, pdf_encrypt};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -43,6 +43,7 @@ pub fn run() {
             convert::detect_libreoffice,
             convert::office_to_pdf,
             convert::html_to_pdf,
+            md_pdf::md_to_pdf,
             // 应用信息
             convert::app_version,
         ])

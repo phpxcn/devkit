@@ -1,6 +1,6 @@
 /**
- * Markdown 转 PDF：marked 渲染 → 拼完整 HTML → Rust 侧用 LibreOffice 出 PDF
- * 没有 LibreOffice 时可导出 HTML，在浏览器里 ⌘P 存成 PDF。
+ * Markdown 转 PDF：marked 渲染给预览用；导出 PDF 走 Rust 侧的 Typst 引擎，纯本地、不依赖外部软件。
+ * 想自己排版也可以导出 HTML，在浏览器里 ⌘P 存成 PDF。
  */
 import { marked } from 'marked';
 
@@ -185,17 +185,12 @@ body { padding: 0; margin: 0; }
           return;
         }
 
-        const html = buildFullHtml();
-        const produced = await window.devkit.htmlToPdf(html, pageSizeSel.value);
+        const produced = await window.devkit.mdToPdf(input.value, pageSizeSel.value);
         await window.devkit.copyFile(produced, res.filePath);
         setStatus(`已导出 ${res.filePath.split('/').pop()}`, 'ok');
       } catch (err) {
         const msg = String(err.message || err);
-        if (msg.includes('LibreOffice')) {
-          setStatus('没有检测到 LibreOffice：可以点「导出 HTML」，再用浏览器打印成 PDF', 'error');
-        } else {
-          setStatus(`生成失败：${msg}`, 'error');
-        }
+        setStatus(`生成失败：${msg}`, 'error');
       } finally {
         btnConvert.disabled = false;
         btnConvert.textContent = original;

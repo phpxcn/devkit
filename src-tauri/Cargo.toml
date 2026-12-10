@@ -4,7 +4,7 @@ version = "2.0.0"
 description = "专业开发者的一站式效率工具箱"
 authors = ["phpxcn"]
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.92"
 
 [lib]
 name = "devkit_lib"
@@ -31,6 +31,8 @@ hex = "0.4"
 png = "0.18"
 zip = { version = "7", default-features = false }
 pdfium-render = { version = "0.9", default-features = false, features = ["pdfium_latest", "thread_safe"] }
+typst-embed = { version = "0.2", default-features = false, features = ["pdf", "bundled-fonts"] }
+comrak = { version = "1.4", default-features = false }
 
 [profile.release]
 codegen-units = 1

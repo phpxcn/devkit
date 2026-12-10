@@ -67,6 +67,7 @@ export const devkit = {
   detectLibreOffice: () => invoke('detect_libreoffice'),
   officeToPdf: (path) => invoke('office_to_pdf', { path }),
   htmlToPdf: (html, pageSize = 'A4') => invoke('html_to_pdf', { html, pageSize }),
+  mdToPdf: (markdown, pageSize = 'A4') => invoke('md_to_pdf', { markdown, pageSize }),
 
   // ---- 对话框 ----
   showOpenDialog: async (options = {}) => {

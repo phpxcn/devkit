@@ -102,7 +102,7 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | PDF 转换 | `pdf_to_images` / `pdf_to_pptx` / `pdf_to_docx` / `pdf_to_xlsx` | 转图片与 PPT 走 pdfium 渲染；转 Word/Excel 走文字抽取 + 手写 OOXML |
 | PDF 加密 | `pdf_encrypt` | 自实现 Standard Security Handler（RC4-128，V=2 / R=3） |
 | Excel | `xlsx_read` / `xlsx_write` | calamine 读、rust_xlsxwriter 写，支持多表与表头加粗 |
-| 转换 | `detect_libreoffice` / `office_to_pdf` / `html_to_pdf` | 复用系统 LibreOffice 无头转换 |
+| 转换 | `md_to_pdf` / `detect_libreoffice` / `office_to_pdf` / `html_to_pdf` | Markdown → PDF 用内置 Typst 引擎；Office → PDF 复用系统 LibreOffice |
 | 应用 | `app_version` | 版本号来自 Cargo.toml |
 
 PDF 页码范围统一语义：`all` 或 `1-3,5,8-10`（1 基、自动升序去重）。
@@ -136,7 +136,7 @@ cp lib/libpdfium.so src-tauri/resources/pdfium/
 - PDF 转 Markdown / HTML 的结构化提取仍未提供。
 - 加密只支持 RC4-128（AES-256 会增加解密端兼容成本）。
 
-Markdown → PDF 走 LibreOffice 转换（`html_to_pdf`），对 CSS 的支持弱于旧版 Chromium `printToPDF`，复杂排版（分栏、绝对定位、网络字体）会有偏差；没装 LibreOffice 时可用「导出 HTML」再用浏览器打印。
+Markdown → PDF 由内置的 Typst 排版引擎完成（`md_to_pdf`）：Markdown 先由 comrak 解析成语法树，再生成 Typst 源码编译成 PDF，全程本地、不需要安装任何外部软件。中文字体按平台从系统字体目录加载并嵌入 PDF（macOS 用 Hiragino Sans GB / PingFang，Windows 用微软雅黑，Linux 用 Noto Sans CJK），所以换台机器打开也不会掉字。想自己控制排版仍可「导出 HTML」，再用浏览器打印。
 
 ## 测试
 
