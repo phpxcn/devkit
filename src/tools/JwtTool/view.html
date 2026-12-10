@@ -1,8 +1,6 @@
 <div class="actions-bar">
   <button class="btn btn-primary" id="btn-parse-jwt">解析</button>
   <button class="btn btn-ghost" id="btn-clear-jwt">清空</button>
-  <button class="btn btn-secondary btn-sm" id="btn-copy-header">复制 Header</button>
-  <button class="btn btn-secondary btn-sm" id="btn-copy-payload">复制 Payload</button>
 </div>
 
 <section class="tool-card">
@@ -20,6 +18,9 @@
   <section class="tool-card">
     <header class="card-header-fused">
       <h3 class="header-title">Header <span id="jwt-alg-badge" class="jwt-badge" style="display: none"></span></h3>
+      <div class="card-tools">
+        <button class="btn btn-ghost btn-sm" id="btn-copy-header">复制</button>
+      </div>
     </header>
     <div class="card-body-fused jwt-card-body">
       <pre id="jwt-header" class="jwt-pre empty-state">等待解析…</pre>
@@ -29,6 +30,9 @@
   <section class="tool-card">
     <header class="card-header-fused">
       <h3 class="header-title">Payload <span id="jwt-exp-badge" class="jwt-badge" style="display: none"></span></h3>
+      <div class="card-tools">
+        <button class="btn btn-ghost btn-sm" id="btn-copy-payload">复制</button>
+      </div>
     </header>
     <div class="card-body-fused jwt-card-body">
       <pre id="jwt-payload" class="jwt-pre empty-state">等待解析…</pre>

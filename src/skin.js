@@ -47,6 +47,11 @@ export function applySkin(id, { persist = true } = {}) {
   if (skin.id !== 'default') root.classList.add(`skin-${skin.id}`);
   root.dataset.skin = skin.id;
 
+  // 首帧由 public/theme.js 写的画布底色是内联样式，切皮肤时要同步更新，
+  // 否则深浅互切之后卡片周围的底色还停在上一个皮肤
+  const canvas = getComputedStyle(root).getPropertyValue('--bg-primary').trim();
+  if (canvas) root.style.backgroundColor = canvas;
+
   if (persist) localStorage.setItem(STORAGE_KEY, skin.id);
   syncNativeTheme(skin);
   syncControls(skin.id);

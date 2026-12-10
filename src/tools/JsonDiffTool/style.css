@@ -36,10 +36,21 @@
 }
 
 .path-filter-input {
-  flex: 0 0 240px;
-  width: 240px;
-  height: 30px;
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 140px;
+  max-width: 260px;
   font-size: var(--fs-sm);
+}
+
+/* 筛选条在窄窗口下换成两行，别让输入框把整条撑出横向滚动 */
+.diff-filter-bar {
+  min-width: 0;
+}
+
+.diff-filter-controls {
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .diff-result-container {

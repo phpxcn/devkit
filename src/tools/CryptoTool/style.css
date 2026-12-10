@@ -14,13 +14,41 @@
 .crypto-controls {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  align-self: flex-start;
-  gap: var(--s-3);
-  padding: var(--s-4);
+  gap: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--r-lg);
+  overflow: hidden;
+}
+
+/* 和左右两栏的标题条同高，三栏顶部才对得齐 */
+.crypto-controls-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 var(--s-4);
+  background: var(--surface-0);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.crypto-controls-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  min-height: 0;
+}
+
+/* 复制/清空收在卡底，作为页脚，与上方参数区隔开 */
+.crypto-controls-body .crypto-mini {
+  margin-top: auto;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .crypto-divider {
@@ -42,6 +70,12 @@
 @media (max-width: 980px) {
   .crypto-grid {
     grid-template-columns: 1fr;
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+  /* 单列时中间栏内容决定高度，底部按钮紧跟参数区，不再被压出卡外 */
+  .crypto-controls-body .crypto-mini {
+    margin-top: var(--s-2);
   }
   .crypto-grid .textarea-wrapper {
     min-height: 180px;

@@ -84,7 +84,7 @@ export default {
     }
 
     function applyPreviewTheme() {
-      styleEl.textContent = markdownCss(themeSel.value, '.md-pdf-preview');
+      styleEl.textContent = markdownCss(themeSel.value, '.md-paper');
     }
 
     function updateStats() {
@@ -100,7 +100,7 @@ export default {
         return;
       }
       try {
-        preview.innerHTML = marked.parse(md);
+        preview.innerHTML = `<article class="md-paper">${marked.parse(md)}</article>`;
       } catch (err) {
         preview.innerHTML = `<div style="color:var(--danger)">解析失败：${err.message}</div>`;
       }

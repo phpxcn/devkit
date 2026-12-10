@@ -21,15 +21,16 @@
   </section>
 
   <section class="crypto-controls">
-    <div class="field" id="crypto-config-key">
-      <span class="field-label">密钥 / 偏移量</span>
-      <input type="text" id="crypto-key" class="f-input-modern" placeholder="输入密钥" />
-    </div>
+    <div class="crypto-controls-head">参数</div>
+    <div class="crypto-controls-body">
+      <div class="field" id="crypto-config-key">
+        <span class="field-label">密钥 / 偏移量</span>
+        <input type="text" id="crypto-key" class="f-input-modern" placeholder="输入密钥" />
+      </div>
 
-    <div class="col">
       <button class="btn btn-primary btn-block" id="btn-encrypt">加密</button>
       <button class="btn btn-secondary btn-block" id="btn-decrypt">解密</button>
-      <div class="crypto-divider"></div>
+
       <div class="crypto-mini">
         <button class="btn btn-ghost btn-sm" id="btn-copy-crypto">复制结果</button>
         <button class="btn btn-ghost btn-sm" id="btn-clear-crypto">清空</button>

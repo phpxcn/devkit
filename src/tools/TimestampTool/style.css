@@ -1,0 +1,17 @@
+/* TimestampTool：当前时间戳 + 双向转换 */
+
+/* 结果面板固定两列：秒/毫秒各占一半，本地时间与 ISO 整行——避免 auto-fit 多出空列 */
+#ts-results-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#ts-results-grid .stat-value {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  #ts-results-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

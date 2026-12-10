@@ -1,8 +1,9 @@
 /* FrontendTool：颜色互转 + HTML 转义 */
+/* 两列固定栅格：每格宽度一致，CMYK 不再独占一整行 */
 .color-inputs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--s-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3) var(--s-4);
 }
 
 .color-field {
@@ -10,6 +11,10 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+.color-field.span-2 {
+  grid-column: auto;
 }
 
 .color-input {
@@ -26,23 +31,19 @@
 .color-preview-row {
   display: flex;
   gap: var(--s-3);
-  align-items: stretch;
-  height: 180px;
+  align-items: center;
+  height: 88px;
 }
 
 .color-preview {
   position: relative;
   flex: 1 1 auto;
+  height: 100%;
   border-radius: var(--r-lg);
   border: 1px solid var(--border-color);
   overflow: hidden;
   cursor: pointer;
-}
-
-#color-preview {
-  position: absolute;
-  inset: 0;
-  transition: background 0.2s;
+  background: var(--surface-0);
 }
 
 #color-picker {
@@ -58,7 +59,7 @@
 
 .color-pick-hint {
   position: absolute;
-  right: 12px;
+  left: 12px;
   bottom: 10px;
   padding: 4px 10px;
   border-radius: var(--r-sm);
@@ -74,10 +75,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s-2);
-  min-height: 48px;
-  padding: var(--s-2);
+  min-height: 44px;
+  padding: 6px 10px;
   background: var(--surface-0);
-  border: 1px dashed var(--border-strong);
+  border: 1px solid var(--border-color);
   border-radius: var(--r-md);
 }
 

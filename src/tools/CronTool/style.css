@@ -8,14 +8,28 @@
 .cron-input {
   font-family: var(--font-mono);
   font-size: var(--fs-md);
-  height: 38px;
+  height: 34px;
 }
 
 .cron-field-hint {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s-2);
   margin-top: var(--s-3);
+}
+
+/* 解释与未来时间左右并排，避免三张全宽卡竖向堆到折叠线以下 */
+.cron-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--s-4);
+  align-items: stretch;
+}
+
+@media (max-width: 980px) {
+  .cron-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .cron-field-cell {
@@ -127,6 +141,11 @@
   background: var(--surface-2);
 }
 
+/* 中间宽度五列会把「0-59 · * , - /」压到省略号，降到三列 */
+@media (max-width: 1180px) {
+  .cron-field-hint { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 @media (max-width: 860px) {
-  .cron-field-hint { grid-template-columns: repeat(2, 1fr); }
+  .cron-field-hint { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

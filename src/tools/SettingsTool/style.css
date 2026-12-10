@@ -1,11 +1,10 @@
 /* SettingsTool：分组设置卡 */
 
+/* 与其它工具页同宽同边距，不做窄栏居中 */
 .settings-stack {
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
-  max-width: 860px;
-  margin: 0 auto;
   width: 100%;
 }
 

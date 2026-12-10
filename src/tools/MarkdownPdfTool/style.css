@@ -29,11 +29,24 @@
   font-size: var(--fs-sm);
 }
 
+/* 这一行的按钮与下拉统一 30px */
+.md-pdf-bar .btn-sm {
+  height: 34px;
+}
+
+.md-pdf-bar .f-select-modern {
+  width: auto;
+  min-width: 92px;
+  height: 34px;
+  font-size: var(--fs-base);
+}
+
 .md-pdf-card {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
 }
 
@@ -46,6 +59,19 @@
 
 .md-pdf-pane + .md-pdf-pane {
   border-left: 1px solid var(--border-color);
+}
+
+/* 两侧标题条等高：右侧带按钮也不许把标题条撑高，否则左右内容起点会错位 */
+.md-pdf-pane > .card-header-fused {
+  flex: 0 0 auto;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 var(--s-4);
+}
+
+.md-pdf-pane .btn-sm {
+  height: 26px;
+  padding: 0 10px;
 }
 
 .md-pdf-input {
@@ -70,18 +96,36 @@
 .md-pdf-preview {
   flex: 1;
   overflow: auto;
-  padding: var(--s-5) var(--s-6);
-  background: var(--bg-card);
+  padding: var(--s-4);
+  background: var(--surface-1);
   font-size: 14px;
   line-height: 1.75;
   color: var(--text-primary);
 }
 
+/* 预览里的纸面：居中一张纸，而不是把整个右栏刷成白色 */
+.md-paper {
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 28px 32px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.md-pdf-preview > .empty-state {
+  height: 100%;
+  justify-content: center;
+}
+
 .md-pdf-status {
+  grid-column: 1 / -1;
+  padding: 8px var(--s-4);
+  border-top: 1px solid var(--border-color);
+  background: var(--surface-0);
   font-size: var(--fs-sm);
   color: var(--text-dim);
   min-height: 18px;
-  text-align: center;
 }
 
 .md-pdf-status.is-ok { color: var(--success); }
@@ -90,6 +134,7 @@
 @media (max-width: 1080px) {
   .md-pdf-card {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
   .md-pdf-pane + .md-pdf-pane {
     border-left: none;

@@ -116,7 +116,7 @@
   --bg-card-hover: #f8fafc;
   --bg-elevated: #ffffff;
   --input-bg: #f3f5f8;
-  --code-bg: #fbfcfe;
+  --code-bg: #f6f8fb;
   --dash-grad-start: #e8edff;
   --dash-grad-end: #f6f8ff;
 
@@ -171,7 +171,7 @@
   --bg-card-hover: #f5f9f3;
   --bg-elevated: #ffffff;
   --input-bg: #f0f5ee;
-  --code-bg: #fbfdfa;
+  --code-bg: #f4f8f2;
   --dash-grad-start: #e6f1e6;
   --dash-grad-end: #f4f9f3;
 
@@ -798,6 +798,14 @@ code, .mono {
   margin-right: auto;
 }
 
+/* 固定的卡片和操作条不参与压缩：窗口变矮时让页面滚动，而不是把卡片挤成一条线 */
+.tool-page.active > .tool-card,
+.tool-page.active > .actions-bar,
+.tool-page.active > .diff-filter-bar,
+.tool-page.active > .md-pdf-bar {
+  flex-shrink: 0;
+}
+
 /* ── 4. 通用组件 ───────────────────────────────────────────────────────── */
 
 /* 按钮 */
@@ -1052,7 +1060,7 @@ textarea:focus {
 .seg {
   display: inline-flex;
   gap: 2px;
-  padding: 3px;
+  padding: 2px;
   background: var(--surface-1);
   border-radius: var(--r-md);
   border: 1px solid var(--border-color);
@@ -1115,11 +1123,38 @@ textarea:focus {
 }
 
 /* 工具条 */
+/* 页面操作条：所有工具页顶部这一行保持同一高度与节奏 */
 .actions-bar {
   display: flex;
   gap: var(--s-2);
   flex-wrap: wrap;
   align-items: center;
+  min-height: 34px;
+}
+
+/* 操作条里的小按钮跟同排的输入框/下拉对齐到 34px，别出现 28/34 混排 */
+.actions-bar .btn-sm {
+  height: 34px;
+  padding: 0 var(--s-4);
+  font-size: var(--fs-base);
+  border-radius: var(--r-md);
+}
+
+.actions-bar .f-select-modern,
+.actions-bar .f-select-modern.sm,
+.diff-filter-bar .f-input-modern,
+.diff-filter-bar .f-select-modern,
+.actions-bar .f-input-modern,
+.actions-bar .f-input-modern.sm {
+  width: auto;
+  min-width: 84px;
+  height: 34px;
+  font-size: var(--fs-base);
+}
+
+/* 操作条里的下拉框带个箭头留白，别和按钮贴在一起 */
+.actions-bar .f-select-modern {
+  padding-right: var(--s-6);
 }
 
 /* 空状态 */
@@ -1421,25 +1456,61 @@ textarea:focus {
 /* 并排双编辑区（文本对比 / HTML 转义） */
 .dual-editor {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--s-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
   flex: 1 1 0;
-  min-height: 260px;
+  min-height: 220px;
 }
 
 .dual-editor.compact {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-height: 200px;
-  max-height: 320px;
+  max-height: 340px;
 }
 
+/* 编辑面板：本身就是一张卡 —— 标题条 + 内容区，与页面其它卡片同一套语言 */
 .editor-container {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
+  gap: 0;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   flex: 1 1 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg);
+}
+
+.editor-container > .field-label {
+  flex: 0 0 auto;
+  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 var(--s-4);
+  background: var(--surface-0);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* 面板内的编辑区/结果区不再自带边框，避免卡片里再套一个框 */
+.editor-container > .textarea-wrapper,
+.editor-container > .diff-results,
+.editor-container > .tree-view {
+  flex: 1 1 0;
+  min-height: 0;
+  border: none;
+  border-radius: 0;
+  background: var(--code-bg);
+}
+
+.editor-container > .textarea-wrapper:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.editor-container > .textarea-wrapper textarea {
+  padding: var(--s-4);
 }
 
 .active-tab {

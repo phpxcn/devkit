@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
   gap: var(--s-4);
-  align-items: start;
+  align-items: stretch;
 }
 
 .pwd-range {
@@ -67,7 +67,6 @@
 
 .pwd-strength {
   width: 100%;
-  max-width: 420px;
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
@@ -86,7 +85,6 @@
   height: 100%;
   width: 0;
   border-radius: var(--r-pill);
-  transition: width 0.35s ease, background-color 0.35s ease;
 }
 
 #pwd-strength-text {

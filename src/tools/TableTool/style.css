@@ -26,7 +26,7 @@
 /* ── 2. 编辑器 ── */
 .table-editor-body {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
   gap: var(--s-4);
   align-items: stretch;
 }
@@ -39,23 +39,23 @@
 
 .table-action-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
 .table-action {
   height: 30px;
-  padding: 0 4px;
+  padding: 0 3px;
   border-radius: var(--r-sm);
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: var(--fs-xs);
+  font-size: 11px;
+  letter-spacing: -0.01em;
   cursor: pointer;
   transition: var(--transition);
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .table-action:hover {
@@ -88,11 +88,15 @@
 
 .table-grid-wrap {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .table-scroll-area {
+  flex: 1 1 auto;
   overflow: auto;
-  max-height: 340px;
+  max-height: 420px;
   border: 1px solid var(--border-color);
   border-radius: var(--r-md);
   background: var(--input-bg);
@@ -111,6 +115,10 @@
 }
 
 /* 网格表格 */
+.table-scroll-area > .preview-table {
+  height: 100%;
+}
+
 .preview-table {
   border-collapse: collapse;
   width: 100%;
