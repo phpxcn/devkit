@@ -1,166 +1,191 @@
-/* --- PDF 工具箱：tab + 拖拽区 + 选项面板 --- */
-/* 仅依赖 src/styles.css 全局变量；自带 tab 样式（与 TableTool 风格一致） */
+/* PdfToolbox：操作切换 + 拖放选区 + 选项面板 */
 
-.format-tabs {
+.pdf-root {
   display: flex;
-  align-items: center;
-  padding: 0 12px;
-  background: var(--bg-secondary);
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.pdf-tabs {
+  flex-wrap: wrap;
+  background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow-x: auto;
+  border-radius: var(--r-md);
+  padding: 3px;
+  align-self: flex-start;
   gap: 2px;
 }
 
-.tab-group-label {
-  font-size: 0.7rem;
-  color: var(--text-dim);
-  padding: 0 10px 0 6px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-  border-right: 1px solid var(--border-color);
-  margin-right: 4px;
-}
-.tab-group-label:first-child { padding-left: 0; }
-
-.tab-item {
-  padding: 12px 14px;
-  font-size: 0.85rem;
-  color: var(--text-dim);
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.2s;
-  white-space: nowrap;
-  user-select: none;
-}
-.tab-item:hover { color: var(--text-primary); background: var(--surface-2); border-radius: 6px; }
-.tab-item.active {
-  color: var(--accent-color);
-  border-bottom-color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 8%, transparent);
-  border-radius: 6px 6px 0 0;
-}
-
-/* 拖拽区 */
-.pdf-drop-zone {
-  border: 2px dashed var(--border-color);
-  border-radius: 10px;
-  padding: 24px 16px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s;
-  background: var(--input-bg);
-}
-.pdf-drop-zone:hover,
-.pdf-drop-zone.dragover {
-  border-color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 6%, var(--input-bg));
-}
-.pdf-drop-inner { display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-.pdf-drop-icon { font-size: 1.6rem; color: var(--accent-color); line-height: 1; }
-.pdf-drop-text { font-size: 0.9rem; color: var(--text-primary); font-weight: 500; }
-.pdf-drop-hint { font-size: 0.72rem; color: var(--text-dim); }
-
-/* 文件列表 */
-.pdf-file-list {
+.pdf-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 160px;
-  overflow-y: auto;
-  background: var(--input-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 8px;
 }
-.pdf-file-item {
+
+.pdf-body {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 10px;
-  background: var(--surface-3);
-  border-radius: 6px;
-  font-size: 0.82rem;
-  color: var(--text-primary);
-  gap: 8px;
+  flex-direction: column;
+  gap: var(--s-4);
 }
-.pdf-file-item .file-name {
+
+/* 拖放区 */
+.pdf-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: var(--s-6) var(--s-4);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--r-md);
+  background: var(--input-bg);
+  color: var(--text-dim);
+  transition: var(--transition);
+  cursor: pointer;
+}
+
+.pdf-drop svg {
+  width: 26px;
+  height: 26px;
+  opacity: 0.7;
+}
+
+.pdf-drop.dragover {
+  border-color: var(--accent-color);
+  background: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.pdf-drop-title {
+  font-size: var(--fs-base);
+  color: var(--text-secondary);
+}
+
+.pdf-drop-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+}
+
+/* 文件列表 */
+.pdf-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pdf-files-empty {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  padding: 2px 0;
+}
+
+.pdf-file {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-sm);
+  background: var(--bg-card);
+  font-size: var(--fs-sm);
+}
+
+.pdf-file-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  color: var(--text-primary);
 }
-.pdf-file-item .file-remove {
-  cursor: pointer;
-  color: var(--danger);
-  font-size: 1rem;
-  line-height: 1;
-  padding: 0 4px;
+
+.pdf-file-meta {
+  color: var(--text-dim);
+  font-size: var(--fs-xs);
   flex-shrink: 0;
 }
-.pdf-file-item .file-remove:hover { opacity: 0.7; }
 
-/* 选项面板 */
-.pdf-options-container {
-  background: var(--input-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 14px 16px;
-}
-.pdf-options-container:empty,
-.pdf-options-container .empty-state { padding: 4px; }
-
-.pdf-opt-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px 14px;
-}
-.pdf-opt-row { display: flex; flex-direction: column; gap: 4px; }
-.pdf-opt-label { font-size: 0.75rem; color: var(--text-dim); font-weight: 500; }
-.pdf-opt-desc { font-size: 0.65rem; color: var(--text-dim); opacity: 0.8; margin-top: 1px; }
-/* 权限勾选等横向排布，一行至少 2 个 */
-.pdf-opt-checkbox-group {
+/* 选项 */
+.pdf-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--s-3);
+  align-items: flex-end;
 }
-.pdf-opt-checkbox-group .f-checkbox-label {
+
+.pdf-options:empty {
+  display: none;
+}
+
+.pdf-options .field {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.pdf-options .field-fixed {
   flex: 0 0 auto;
   min-width: 150px;
 }
-/* 模式切换：按钮组样式（激活态深底白字，非激活浅底） */
-.pdf-radio-group { display: flex; flex-direction: row; gap: 6px; flex-wrap: wrap; }
-.pdf-radio-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  padding: 5px 14px;
-  border-radius: 8px;
+
+.pdf-options .f-input-modern,
+.pdf-options .f-select-modern {
+  height: 34px;
+}
+
+/* 执行条 */
+.pdf-actions {
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border-color);
+}
+
+.pdf-status {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  min-height: 18px;
+}
+
+.pdf-status.is-ok { color: var(--success); }
+.pdf-status.is-error { color: var(--danger); }
+.pdf-status.is-busy { color: var(--accent-color); }
+
+/* 信息面板 */
+.pdf-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s-3);
+}
+
+.pdf-info-item {
+  padding: var(--s-3);
   border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
+  border-radius: var(--r-md);
+  background: var(--input-bg);
+}
+
+.pdf-info-label {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.pdf-info-value {
+  font-size: var(--fs-md);
+  font-weight: 600;
   color: var(--text-primary);
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
+  word-break: break-all;
 }
-.pdf-radio-label input { display: none; }
-.pdf-radio-label:has(input:checked) {
-  background: var(--text-primary);
-  color: var(--bg-primary);
-  border-color: var(--text-primary);
+
+/* 脚注 */
+.pdf-note {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  line-height: 1.7;
+  margin: 0;
 }
-.pdf-radio-label:hover:not(:has(input:checked)) { border-color: var(--accent-color); }
 
-/* 转换范围：起-止 页 输入 */
-.pdf-opt-range { display: flex; align-items: center; gap: 6px; }
-.pdf-opt-range input { width: 64px; text-align: center; }
-.pdf-opt-range .range-dash { color: var(--text-dim); }
-.pdf-opt-range .range-unit { color: var(--text-dim); font-size: 0.75rem; }
-
-/* 状态区 */
-.pdf-status { transition: color 0.2s; }
-.pdf-status.busy { color: var(--warning); }
-.pdf-status.success { color: var(--success); }
-.pdf-status.error { color: var(--danger); }
+@media (max-width: 860px) {
+  .pdf-tabs { align-self: stretch; }
+}

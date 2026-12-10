@@ -1,49 +1,45 @@
 <div class="actions-bar">
   <button class="btn btn-primary" id="btn-gen-pwd">生成新密码</button>
-  <button class="btn" id="btn-copy-pwd">复制密码</button>
+  <button class="btn btn-secondary" id="btn-copy-pwd">复制密码</button>
 </div>
 
-<div class="tool-panel">
-  <!-- 左侧控制面板 -->
-  <div class="editor-container" style="padding: 20px;">
-    <label class="label">生成选项</label>
-    
-    <div class="config-item" style="margin-bottom: 20px;">
-      <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-        <span>密码长度: <b id="pwd-len-val">16</b></span>
+<div class="pwd-grid">
+  <section class="tool-card">
+    <header class="card-header-fused">
+      <h3 class="header-title">生成选项</h3>
+    </header>
+    <div class="card-body-fused">
+      <div class="field">
+        <div class="row-between">
+          <span class="field-label">密码长度</span>
+          <span class="mono accent" id="pwd-len-val">16</span>
+        </div>
+        <input type="range" id="pwd-len" min="4" max="64" value="16" class="pwd-range" />
       </div>
-      <input type="range" id="pwd-len" min="4" max="64" value="16" style="width: 100%; accent-color: var(--accent-color);">
-    </div>
 
-    <div class="checkbox-group" style="display: flex; flex-direction: column; gap: 12px;">
-      <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-        <input type="checkbox" id="pwd-upper" checked> 包含大写字母 (A-Z)
-      </label>
-      <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-        <input type="checkbox" id="pwd-lower" checked> 包含小写字母 (a-z)
-      </label>
-      <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-        <input type="checkbox" id="pwd-numbers" checked> 包含数字 (0-9)
-      </label>
-      <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
-        <input type="checkbox" id="pwd-symbols" > 包含特殊符号 (!@#$%...)
-      </label>
+      <div class="pwd-options">
+        <label class="pwd-option"><input type="checkbox" id="pwd-upper" checked /> 大写字母 <span class="muted">A-Z</span></label>
+        <label class="pwd-option"><input type="checkbox" id="pwd-lower" checked /> 小写字母 <span class="muted">a-z</span></label>
+        <label class="pwd-option"><input type="checkbox" id="pwd-numbers" checked /> 数字 <span class="muted">0-9</span></label>
+        <label class="pwd-option"><input type="checkbox" id="pwd-symbols" /> 特殊符号 <span class="muted">!@#$%</span></label>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <!-- 右侧结果展示 -->
-  <div class="editor-container" style="display: flex; flex-direction: column; justify-content: center; align-items: center; background: rgba(0,0,0,0.1); border-radius: 12px; border: 1px dashed var(--border-color); position: relative;">
-    <label class="label" style="position: absolute; top: 15px; left: 20px;">生成结果</label>
-    
-    <div id="pwd-display" style="font-family: var(--font-mono); font-size: 2rem; color: var(--accent-color); word-break: break-all; text-align: center; padding: 40px; letter-spacing: 2px; text-shadow: 0 0 15px rgba(124, 58, 237, 0.2);">
-      点击生成按钮
+  <section class="tool-card">
+    <header class="card-header-fused">
+      <h3 class="header-title">生成结果</h3>
+      <span class="hint">点击生成后自动评估强度</span>
+    </header>
+    <div class="card-body-fused pwd-result-body">
+      <div id="pwd-display" class="pwd-display">点击生成按钮</div>
+
+      <div class="pwd-strength">
+        <div class="pwd-strength-track">
+          <div id="pwd-strength-bar"></div>
+        </div>
+        <span id="pwd-strength-text">强度未评估</span>
+      </div>
     </div>
-    
-    <div id="pwd-strength" style="width: 60%; height: 4px; background: rgba(255,255,255,0.05); border-radius: 2px; position: relative; margin-top: -20px;">
-        <div id="pwd-strength-bar" style="height: 100%; width: 0%; transition: all 0.4s ease; border-radius: 2px;"></div>
-    </div>
-    <div id="pwd-strength-text" style="font-size: 0.7rem; margin-top: 8px; color: var(--text-dim);">强度未评估</div>
-  </div>
+  </section>
 </div>
-
-<!-- 样式已迁移至同目录 style.css（随主题皮肤自动加载） -->

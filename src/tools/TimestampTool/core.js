@@ -76,6 +76,4 @@ class TimestampTool {
     }
 }
 
-if (typeof module !== 'undefined') {
-    module.exports = TimestampTool;
-}
+export default TimestampTool;

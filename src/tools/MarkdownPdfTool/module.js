@@ -1,250 +1,214 @@
-const { ipcRenderer } = require('electron');
-const fs = require('fs');
-const { marked } = require('marked');
+/**
+ * Markdown 转 PDF：marked 渲染 → 拼完整 HTML → Rust 侧用 LibreOffice 出 PDF
+ * 没有 LibreOffice 时可导出 HTML，在浏览器里 ⌘P 存成 PDF。
+ */
+import { marked } from 'marked';
 
-// 配置 marked: 启用 GitHub Flavored Markdown 与换行转换
 marked.setOptions({ gfm: true, breaks: true });
 
-/**
- * 生成 Markdown 渲染所需的 CSS 样式
- * 同时用于预览面板与最终 PDF, 保证所见即所得
- * @param {string} theme light | sepia | dark
- */
-function getMarkdownCSS(theme) {
-    const themes = {
-        light: {
-            bg: '#ffffff',
-            fg: '#1f2328',
-            heading: '#1f2328',
-            border: '#d0d7de',
-            codeBg: '#f6f8fa',
-            codeFg: '#1f2328',
-            quote: '#57606a',
-            quoteBorder: '#d0d7de',
-            link: '#0969da',
-            tableHead: '#f6f8fa',
-            tableStripe: '#f6f8fa'
-        },
-        sepia: {
-            bg: '#f8f1e3',
-            fg: '#3c3326',
-            heading: '#3c3326',
-            border: '#d9c9a8',
-            codeBg: '#efe6d0',
-            codeFg: '#3c3326',
-            quote: '#6b5d45',
-            quoteBorder: '#d9c9a8',
-            link: '#8a5a2b',
-            tableHead: '#efe6d0',
-            tableStripe: '#efe6d0'
-        },
-        dark: {
-            bg: '#0d1117',
-            fg: '#c9d1d9',
-            heading: '#f0f6fc',
-            border: '#30363d',
-            codeBg: '#161b22',
-            codeFg: '#c9d1d9',
-            quote: '#8b949e',
-            quoteBorder: '#30363d',
-            link: '#58a6ff',
-            tableHead: '#161b22',
-            tableStripe: '#161b22'
-        }
-    };
-    const c = themes[theme] || themes.light;
+const THEMES = {
+  light: {
+    bg: '#ffffff',
+    fg: '#1f2328',
+    border: '#d0d7de',
+    codeBg: '#f6f8fa',
+    quote: '#57606a',
+    link: '#0969da',
+    tableHead: '#f6f8fa'
+  },
+  sepia: {
+    bg: '#f8f1e3',
+    fg: '#3c3326',
+    border: '#d9c9a8',
+    codeBg: '#efe6d0',
+    quote: '#6b5d45',
+    link: '#8a5a2b',
+    tableHead: '#efe6d0'
+  },
+  dark: {
+    bg: '#0d1117',
+    fg: '#c9d1d9',
+    border: '#30363d',
+    codeBg: '#161b22',
+    quote: '#8b949e',
+    link: '#58a6ff',
+    tableHead: '#161b22'
+  }
+};
 
-    return `
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
-            background: ${c.bg};
-            color: ${c.fg};
-            line-height: 1.7;
-            margin: 0;
-            padding: 8px 4px;
-            font-size: 14px;
-            word-wrap: break-word;
-        }
-        h1, h2, h3, h4, h5, h6 { color: ${c.heading}; margin: 24px 0 16px; font-weight: 600; line-height: 1.25; }
-        h1 { font-size: 2em; padding-bottom: 0.3em; border-bottom: 1px solid ${c.border}; }
-        h2 { font-size: 1.5em; padding-bottom: 0.3em; border-bottom: 1px solid ${c.border}; }
-        h3 { font-size: 1.25em; }
-        h4 { font-size: 1em; }
-        h5 { font-size: 0.875em; }
-        h6 { font-size: 0.85em; color: ${c.quote}; }
-        p { margin: 0 0 16px; }
-        a { color: ${c.link}; text-decoration: none; }
-        a:hover { text-decoration: underline; }
-        img { max-width: 100%; height: auto; }
-        blockquote { padding: 0 1em; color: ${c.quote}; border-left: 0.25em solid ${c.quoteBorder}; margin: 0 0 16px; }
-        ul, ol { padding-left: 2em; margin: 0 0 16px; }
-        li + li { margin-top: 0.25em; }
-        code {
-            font-family: 'SF Mono', 'Menlo', Consolas, 'Liberation Mono', monospace;
-            background: ${c.codeBg};
-            color: ${c.codeFg};
-            padding: 0.2em 0.4em;
-            border-radius: 6px;
-            font-size: 85%;
-        }
-        pre {
-            background: ${c.codeBg};
-            color: ${c.codeFg};
-            padding: 16px;
-            border-radius: 8px;
-            overflow: auto;
-            margin: 0 0 16px;
-            line-height: 1.45;
-        }
-        pre code { background: transparent; padding: 0; font-size: 100%; }
-        table {
-            border-collapse: collapse;
-            display: block;
-            width: 100%;
-            overflow: auto;
-            margin: 0 0 16px;
-        }
-        th, td { padding: 6px 13px; border: 1px solid ${c.border}; }
-        th { background: ${c.tableHead}; font-weight: 600; }
-        tr:nth-child(2n) { background: ${c.tableStripe}; }
-        hr { height: 1px; border: 0; border-top: 1px solid ${c.border}; margin: 24px 0; }
-        input[type="checkbox"] { margin-right: 0.5em; }
-    `;
+function markdownCss(theme, scope = '') {
+  const c = THEMES[theme] || THEMES.light;
+  const p = scope ? `${scope} ` : '';
+  return `
+${p}{ background: ${c.bg}; color: ${c.fg}; line-height: 1.75; font-size: 14px;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  word-wrap: break-word; }
+${p}h1, ${p}h2, ${p}h3, ${p}h4, ${p}h5, ${p}h6 { color: ${c.fg}; margin: 22px 0 14px; font-weight: 600; line-height: 1.3; }
+${p}h1 { font-size: 1.9em; padding-bottom: .3em; border-bottom: 1px solid ${c.border}; }
+${p}h2 { font-size: 1.45em; padding-bottom: .3em; border-bottom: 1px solid ${c.border}; }
+${p}h3 { font-size: 1.2em; }
+${p}p { margin: 0 0 14px; }
+${p}a { color: ${c.link}; text-decoration: none; }
+${p}img { max-width: 100%; height: auto; }
+${p}blockquote { margin: 0 0 14px; padding: 0 1em; color: ${c.quote}; border-left: 3px solid ${c.border}; }
+${p}ul, ${p}ol { padding-left: 1.8em; margin: 0 0 14px; }
+${p}li + ${p}li { margin-top: .25em; }
+${p}code { font-family: 'SF Mono', Menlo, Consolas, monospace; background: ${c.codeBg}; padding: .18em .4em; border-radius: 5px; font-size: 88%; }
+${p}pre { background: ${c.codeBg}; padding: 14px 16px; border-radius: 8px; overflow: auto; margin: 0 0 14px; }
+${p}pre code { background: transparent; padding: 0; }
+${p}table { border-collapse: collapse; width: 100%; margin: 0 0 14px; }
+${p}th, ${p}td { border: 1px solid ${c.border}; padding: 6px 12px; text-align: left; }
+${p}th { background: ${c.tableHead}; font-weight: 600; }
+${p}hr { border: 0; border-top: 1px solid ${c.border}; margin: 22px 0; }
+`;
 }
 
-module.exports = {
-    init: function() {
-        const input = document.getElementById('md-pdf-input');
-        const preview = document.getElementById('md-pdf-preview');
-        const stats = document.getElementById('md-pdf-stats');
-        const status = document.getElementById('md-pdf-status');
-        const pageSizeSel = document.getElementById('md-pdf-pagesize');
-        const themeSel = document.getElementById('md-pdf-theme');
+export default {
+  init() {
+    const input = document.getElementById('md-pdf-input');
+    const preview = document.getElementById('md-pdf-preview');
+    const stats = document.getElementById('md-pdf-stats');
+    const status = document.getElementById('md-pdf-status');
+    const pageSizeSel = document.getElementById('md-pdf-pagesize');
+    const themeSel = document.getElementById('md-pdf-theme');
+    const btnConvert = document.getElementById('md-pdf-convert');
+    const btnHtml = document.getElementById('md-pdf-export-html');
 
-        // 实时预览 (防抖 250ms)
-        let previewTimer;
-        function renderPreview() {
-            const md = input.value;
-            if (!md.trim()) {
-                preview.innerHTML = '<div class="empty-state" style="color:var(--text-dim);">输入 Markdown 后将在此显示预览</div>';
-                return;
-            }
-            try {
-                const html = marked.parse(md);
-                preview.innerHTML = html;
-            } catch (e) {
-                preview.innerHTML = `<div style="color:var(--danger);">解析错误: ${e.message}</div>`;
-            }
-        }
+    const styleEl = document.createElement('style');
+    styleEl.id = 'md-pdf-preview-style';
+    document.head.appendChild(styleEl);
 
-        function updateStats() {
-            const val = input.value;
-            const lines = val ? val.split('\n').length : 0;
-            stats.textContent = `${lines} 行 / ${val.length} 字符`;
-        }
+    function setStatus(msg, kind = '') {
+      status.textContent = msg;
+      status.className = `md-pdf-status${kind ? ` is-${kind}` : ''}`;
+    }
 
-        input?.addEventListener('input', () => {
-            clearTimeout(previewTimer);
-            previewTimer = setTimeout(() => { renderPreview(); updateStats(); }, 250);
-        });
+    function applyPreviewTheme() {
+      styleEl.textContent = markdownCss(themeSel.value, '.md-pdf-preview');
+    }
 
-        // 主题切换时重新注入预览样式
-        let styleEl = document.createElement('style');
-        document.head.appendChild(styleEl);
-        function applyPreviewTheme() {
-            // 预览容器使用独立的 scoped 样式, 仅作用于 .md-pdf-preview
-            const theme = themeSel.value;
-            const css = getMarkdownCSS(theme)
-                .replace(/body\s*\{/g, '.md-pdf-preview {')
-                .replace(/body,/g, '.md-pdf-preview,');
-            styleEl.textContent = css;
-        }
-        themeSel?.addEventListener('change', applyPreviewTheme);
+    function updateStats() {
+      const val = input.value;
+      const lines = val ? val.split('\n').length : 0;
+      stats.textContent = `${lines} 行 / ${val.length} 字符`;
+    }
 
-        // 导入 .md 文件
-        document.getElementById('md-pdf-import')?.addEventListener('click', async () => {
-            const res = await window.electron.showOpenDialog({
-                properties: ['openFile'],
-                filters: [
-                    { name: 'Markdown Files', extensions: ['md', 'markdown', 'txt'] },
-                    { name: 'All Files', extensions: ['*'] }
-                ]
-            });
-            if (!res || !res.filePaths || res.filePaths.length === 0) return;
-            try {
-                const text = fs.readFileSync(res.filePaths[0], 'utf-8');
-                input.value = text;
-                renderPreview();
-                updateStats();
-                status.textContent = '已载入: ' + res.filePaths[0].split('/').pop();
-            } catch (err) {
-                alert('读取文件失败: ' + err.message);
-            }
-        });
+    function renderPreview() {
+      const md = input.value;
+      if (!md.trim()) {
+        preview.innerHTML = '<div class="empty-state">输入 Markdown 后在此预览</div>';
+        return;
+      }
+      try {
+        preview.innerHTML = marked.parse(md);
+      } catch (err) {
+        preview.innerHTML = `<div style="color:var(--danger)">解析失败：${err.message}</div>`;
+      }
+    }
 
-        // 清空
-        document.getElementById('md-pdf-clear')?.addEventListener('click', () => {
-            input.value = '';
-            renderPreview();
-            updateStats();
-            status.textContent = '已清空';
-        });
-
-        // 转 PDF
-        document.getElementById('md-pdf-convert')?.addEventListener('click', async () => {
-            const md = input.value.trim();
-            if (!md) { alert('请先输入 Markdown 内容'); return; }
-
-            const btn = document.getElementById('md-pdf-convert');
-            const originalText = btn.textContent;
-            btn.textContent = '生成中...';
-            btn.disabled = true;
-            status.textContent = '正在生成 PDF, 请稍候...';
-
-            try {
-                const theme = themeSel.value;
-                const pageSize = pageSizeSel.value;
-                const htmlBody = marked.parse(md);
-                const fullHtml = `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<style>${getMarkdownCSS(theme)}</style>
-</head>
-<body>${htmlBody}</body>
-</html>`;
-
-                const pdfData = await ipcRenderer.invoke('md-to-pdf', fullHtml, { pageSize });
-                if (!pdfData) throw new Error('PDF 生成返回空数据');
-
-                const saveRes = await window.electron.showSaveDialog({
-                    defaultPath: 'markdown-export.pdf',
-                    filters: [{ name: 'PDF Files', extensions: ['pdf'] }, { name: 'All Files', extensions: ['*'] }]
-                });
-                if (!saveRes || !saveRes.filePath) { status.textContent = '已取消保存'; return; }
-
-                fs.writeFileSync(saveRes.filePath, Buffer.from(pdfData));
-                status.textContent = '导出成功: ' + saveRes.filePath.split('/').pop();
-                alert('PDF 导出成功！');
-            } catch (err) {
-                console.error('MD to PDF error:', err);
-                alert('PDF 生成失败: ' + err.message);
-                status.textContent = '失败: ' + err.message;
-            } finally {
-                btn.textContent = originalText;
-                btn.disabled = false;
-            }
-        });
-
-        // 初始化
-        applyPreviewTheme();
+    let timer = null;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
         renderPreview();
         updateStats();
+      }, 220);
+    });
 
-        // 清理: 移除动态注入的 style 节点
-        window.onToolUnload = () => {
-            clearTimeout(previewTimer);
-            if (styleEl && styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
-        };
+    themeSel.addEventListener('change', applyPreviewTheme);
+
+    function buildFullHtml() {
+      const body = marked.parse(input.value);
+      return `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><style>
+${markdownCss(themeSel.value)}
+body { padding: 0; margin: 0; }
+</style></head><body>${body}</body></html>`;
     }
+
+    document.getElementById('md-pdf-import').addEventListener('click', async () => {
+      const res = await window.devkit.showOpenDialog({
+        properties: ['openFile'],
+        filters: [
+          { name: 'Markdown', extensions: ['md', 'markdown', 'txt'] },
+          { name: '所有文件', extensions: ['*'] }
+        ]
+      });
+      if (!res || res.canceled) return;
+      try {
+        const text = await window.devkit.readTextFile(res.filePaths[0]);
+        input.value = text;
+        renderPreview();
+        updateStats();
+        setStatus(`已载入 ${res.filePaths[0].split('/').pop()}`, 'ok');
+      } catch (err) {
+        setStatus(`读取失败：${err.message || err}`, 'error');
+      }
+    });
+
+    document.getElementById('md-pdf-clear').addEventListener('click', () => {
+      input.value = '';
+      renderPreview();
+      updateStats();
+      setStatus('已清空');
+    });
+
+    btnHtml.addEventListener('click', async () => {
+      if (!input.value.trim()) return setStatus('先写点内容', 'error');
+      const res = await window.devkit.showSaveDialog({
+        defaultPath: 'markdown-export.html',
+        filters: [{ name: 'HTML', extensions: ['html'] }]
+      });
+      if (!res || res.canceled) return;
+      try {
+        await window.devkit.writeTextFile(res.filePath, buildFullHtml());
+        setStatus(`已导出 ${res.filePath.split('/').pop()}`, 'ok');
+      } catch (err) {
+        setStatus(`导出失败：${err.message || err}`, 'error');
+      }
+    });
+
+    btnConvert.addEventListener('click', async () => {
+      if (!input.value.trim()) return setStatus('先写点内容', 'error');
+      const original = btnConvert.textContent;
+      btnConvert.disabled = true;
+      btnConvert.textContent = '生成中…';
+      setStatus('正在生成 PDF…');
+
+      try {
+        const res = await window.devkit.showSaveDialog({
+          defaultPath: 'markdown-export.pdf',
+          filters: [{ name: 'PDF', extensions: ['pdf'] }]
+        });
+        if (!res || res.canceled) {
+          setStatus('已取消');
+          return;
+        }
+
+        const html = buildFullHtml();
+        const produced = await window.devkit.htmlToPdf(html, pageSizeSel.value);
+        await window.devkit.copyFile(produced, res.filePath);
+        setStatus(`已导出 ${res.filePath.split('/').pop()}`, 'ok');
+      } catch (err) {
+        const msg = String(err.message || err);
+        if (msg.includes('LibreOffice')) {
+          setStatus('没有检测到 LibreOffice：可以点「导出 HTML」，再用浏览器打印成 PDF', 'error');
+        } else {
+          setStatus(`生成失败：${msg}`, 'error');
+        }
+      } finally {
+        btnConvert.disabled = false;
+        btnConvert.textContent = original;
+      }
+    });
+
+    applyPreviewTheme();
+    renderPreview();
+    updateStats();
+
+    return () => {
+      clearTimeout(timer);
+      if (styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+    };
+  }
 };

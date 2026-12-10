@@ -1,79 +1,246 @@
-/* ═══════════════════════════════════════════
-   JSON 单框代码编辑器 专属样式
-   ═══════════════════════════════════════════ */
+/* JsonTool：CodeMirror 编辑器 + 顶部查找替换工具栏 */
 
-/* 状态栏 */
-.json-status-bar {
+.json-editor-card {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  font-size: 0.8rem;
-  flex-shrink: 0;
-  gap: 10px;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.status-left { display: flex; align-items: center; gap: 8px; }
-.status-right { display: flex; align-items: center; gap: 8px; }
-
-/* 徽章基础样式见全局 styles.css (.status-badge / .badge-ok / .badge-error) */
-.badge-none  { display: none; }
-
-.status-info { color: var(--text-secondary); }
-.status-meta { color: var(--text-dim); font-size: 0.75rem; }
-
-/* 代码编辑器主体 */
-.json-code-editor {
+.json-toolbar {
   display: flex;
-  flex: 1 1 0;
-  min-height: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: nowrap;
+  min-height: 52px;
+}
+
+.json-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+#json-info-text {
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+
+.json-size {
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 查找替换 */
+.json-search-container {
+  margin-left: auto;
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md);
+  padding: 2px 6px;
+  min-width: 260px;
+  max-width: 420px;
+  flex: 0 1 380px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.json-search-container:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+.search-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.search-row,
+.replace-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 30px;
+}
+
+.replace-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.search-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+#json-search-input,
+#json-replace-input {
+  flex: 1;
+  min-width: 40px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: var(--fs-base);
+  padding: 4px 0;
+}
+
+.search-options {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.search-options .opt-btn {
+  height: 22px;
+  min-width: 24px;
+  padding: 0 4px;
+  font-size: 10.5px;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.search-options .opt-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-color);
+}
+
+.search-count {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.search-controls {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  border-left: 1px solid var(--border-color);
+  padding-left: 4px;
+}
+
+.search-controls .icon-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.search-controls .icon-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+#btn-toggle-replace.active svg {
+  transform: rotate(180deg);
+}
+
+/* 编辑器 */
+.json-code-editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   background: var(--input-bg);
 }
 
-/* 行号列 */
-.line-numbers-col {
-  width: 56px;
-  min-width: 56px;
-  overflow: hidden;         /* 隐藏滚动条，由 JS 同步 scrollTop */
-  background: var(--bg-secondary);
-  border-right: 1px solid var(--border-color);
-  flex-shrink: 0;
-}
-
-.line-numbers-col pre {
-  margin: 0;
-  padding: 15px 10px 15px 0;
+.json-code-editor .CodeMirror {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.65;
+  padding: var(--s-2) 0;
+}
+
+.json-code-editor .CodeMirror-gutters {
+  background: transparent;
+  border-right: 1px solid var(--border-color);
+}
+
+.json-code-editor .CodeMirror-linenumber {
   color: var(--text-dim);
-  text-align: right;
-  user-select: none;
-  white-space: pre;
+  padding: 0 10px 0 12px;
 }
 
-/* 代码区（高亮层 + textarea 叠加） */
-.editor-area {
-  flex: 1;
-  position: relative;
-  /* 移除 overflow: hidden，允许内部 textarea 的滚动条显示出来 */
+.json-code-editor .CodeMirror-cursor {
+  border-left: 2px solid var(--accent-color);
 }
 
-/* 底部操作工具栏 */
-.json-action-bar {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  flex-shrink: 0;
-  padding: 2px 0;
+.json-code-editor .CodeMirror-selected,
+.json-code-editor .CodeMirror-focused .CodeMirror-selected {
+  background: color-mix(in srgb, var(--accent-color) 26%, transparent) !important;
 }
 
-.json-action-bar .btn {
-  flex: 0 0 auto;
+.json-code-editor .CodeMirror-activeline-background {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.json-code-editor .CodeMirror-matchingbracket {
+  color: var(--accent-color) !important;
+  border-bottom: 1px solid var(--accent-color);
+  font-weight: 600;
+}
+
+.json-code-editor .CodeMirror-foldmarker {
+  color: var(--accent-color);
+  background: var(--accent-soft);
+  border-radius: var(--r-sm);
+  padding: 0 4px;
+  text-shadow: none;
+}
+
+.json-code-editor .CodeMirror-foldgutter-open::after,
+.json-code-editor .CodeMirror-foldgutter-folded::after {
+  color: var(--text-dim);
+}
+
+.json-code-editor .CodeMirror-lint-marker-error {
+  color: var(--danger);
+}
+
+/* JSON 语法着色（用 id 提升权重，覆盖 CodeMirror 默认主题的 .cm-s-default 规则） */
+#json-code-editor .CodeMirror .cm-property { color: #f472b6; }
+#json-code-editor .CodeMirror .cm-string { color: #34d399; }
+#json-code-editor .CodeMirror .cm-number { color: #fbbf24; }
+#json-code-editor .CodeMirror .cm-atom { color: #60a5fa; }
+#json-code-editor .CodeMirror .cm-keyword { color: #c084fc; }
+#json-code-editor .CodeMirror .cm-variable { color: var(--text-primary); }
+#json-code-editor .CodeMirror .cm-error { color: var(--danger); border-bottom: 1px dotted var(--danger); }
+#json-code-editor .CodeMirror .cm-def { color: #7dd3fc; }
+
+/* 底部操作条 */
+.actions-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-color);
+  margin: 0 2px;
+}
+
+@media (max-width: 1080px) {
+  #json-info-text { display: none; }
+  .json-search-container { min-width: 200px; }
+}
+
+@media (max-width: 860px) {
+  .json-search-container { display: none; }
 }

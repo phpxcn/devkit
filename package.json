@@ -1,128 +1,37 @@
 {
   "name": "devkit",
-  "productName": "工坊(DevKit)",
-  "homepage": "https://gitee.com/phpxcn/devkit",
-  "version": "1.2.12",
-  "description": "专业开发者的一站式效率工具箱",
-  "main": "main.js",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "专业开发者的一站式效率工具箱（Tauri 2 + Rust）",
   "scripts": {
-    "start": "electron .",
-    "build-mac": "electron-builder --mac && node scripts/cleanup.js",
-    "build-win": "electron-builder --win && node scripts/cleanup.js",
-    "build-linux": "electron-builder --linux && node scripts/cleanup.js"
-  },
-  "keywords": [
-    "developer",
-    "tools",
-    "json",
-    "excel",
-    "timestamp"
-  ],
-  "author": "phpxcn <https://gitee.com/phpxcn>",
-  "license": "MIT",
-  "devDependencies": {
-    "electron": "^28.3.3",
-    "electron-builder": "^26.15.3"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.3.0",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "@tauri-apps/plugin-opener": "^2.4.0",
     "crypto-js": "^4.2.0",
-    "docx": "^8.5.0",
-    "exceljs": "^4.4.0",
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^4.1.0",
     "json5": "^2.2.3",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.7",
-    "mammoth": "^1.6.0",
     "marked": "^12.0.2",
-    "papaparse": "^5.5.3",
-    "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^3.11.174",
-    "pngjs": "^7.0.0",
-    "pptxgenjs": "^3.12.0",
-    "xlsx": "^0.18.5"
+    "papaparse": "^5.5.3"
   },
-  "build": {
-    "appId": "com.phpxcn.devkit",
-    "productName": "工坊(DevKit)",
-    "copyright": "Copyright © 2026 phpxcn",
-    "directories": {
-      "output": "release"
-    },
-    "npmRebuild": false,
-    "compression": "maximum",
-    "electronLanguages": [
-      "en",
-      "en-US",
-      "zh_CN",
-      "zh-CN",
-      "zh_TW",
-      "zh-TW"
-    ],
-    "files": [
-      "!node_modules/pdfjs-dist/legacy",
-      "!node_modules/pdfjs-dist/types",
-      "!node_modules/pdfjs-dist/web",
-      "!node_modules/pdfjs-dist/build/pdf.min.js",
-      "!node_modules/pdfjs-dist/build/pdf.worker.js",
-      "!node_modules/pdfjs-dist/build/pdf.sandbox.js",
-      "!node_modules/pdfjs-dist/build/pdf.sandbox.min.js",
-      "!node_modules/exceljs/dist",
-      "!node_modules/html2canvas",
-      "!node_modules/canvg",
-      "!node_modules/core-js",
-      "!node_modules/dompurify",
-      "!node_modules/pdf-lib/dist",
-      "!node_modules/pdf-lib/es",
-      "!node_modules/pdf-lib/ts3.4",
-      "!node_modules/pdf-lib/src",
-      "!node_modules/jspdf/dist/*.map",
-      "!node_modules/jspdf/dist/jspdf.es.js",
-      "!node_modules/jspdf/dist/jspdf.es.min.js",
-      "!node_modules/jspdf/dist/jspdf.umd.js",
-      "!node_modules/jspdf/dist/jspdf.umd.min.js",
-      "!node_modules/jspdf/dist/jspdf.node.js",
-      "!**/*.map",
-      "!**/*.d.ts",
-      "!**/*.ts"
-    ],
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "phpxcn",
-        "repo": "devkit"
-      }
-    ],
-    "mac": {
-      "category": "public.app-category.developer-tools",
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "icon": "assets/icons/icon.icns",
-      "artifactName": "DevKit-${version}-mac-${arch}.${ext}"
-    },
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "icon": "assets/icons/icon.png",
-      "artifactName": "DevKit-${version}-win-${arch}.${ext}"
-    },
-    "linux": {
-      "target": [
-        "deb",
-        "AppImage"
-      ],
-      "icon": "assets/icons/icon.png",
-      "category": "Development",
-      "executableName": "DevKit",
-      "artifactName": "DevKit-${version}-linux-${arch}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "shortcutName": "工坊(DevKit)"
-    }
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0",
+    "vite": "^6.3.5"
+  },
+  "homepage": "https://gitee.com/phpxcn/devkit",
+  "author": "phpxcn",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git@gitee.com:phpxcn/devkit.git"
   }
 }

@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function () {
         // ────────────────── 引用 ──────────────────
         const input = document.getElementById('cron-input');
@@ -287,7 +287,7 @@ module.exports = {
         btnCopy.addEventListener('click', () => {
             const v = input.value.trim();
             if (!v) return;
-            window.electron && window.electron.writeClipboard(v);
+            window.devkit && window.devkit.writeClipboard(v);
             const orig = btnCopy.textContent;
             btnCopy.textContent = '已复制！';
             setTimeout(() => btnCopy.textContent = orig, 1200);
@@ -299,7 +299,7 @@ module.exports = {
             if (!btn) return;
             const v = decodeURIComponent(btn.getAttribute('data-copy') || '');
             if (!v) return;
-            window.electron && window.electron.writeClipboard(v);
+            window.devkit && window.devkit.writeClipboard(v);
             const orig = btn.textContent;
             btn.textContent = '✓';
             setTimeout(() => btn.textContent = orig, 900);

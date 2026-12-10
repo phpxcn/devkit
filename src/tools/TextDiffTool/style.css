@@ -1,25 +1,53 @@
-/* TextDiffTool 工具专属样式（原内嵌于 view.html） */
+/* TextDiffTool：双栏输入 + 差异结果 */
+.diff-toolbar {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
 
-.diff-panel {
-        grid-template-columns: 1fr 1fr !important;
-    }
-    .split-row { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--surface-3); min-height: 24px; line-height: 24px; }
-    .split-pane { padding: 0 10px; white-space: pre-wrap; word-break: break-all; position: relative; }
-    .split-pane::before { content: attr(data-ln); position: absolute; left: -35px; width: 30px; text-align: right; color: var(--text-dim); font-size: 0.7rem; opacity: 0.5; pointer-events: none;}
+.diff-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
 
-    .pane-left { border-right: 1px solid var(--border-color); }
-    .row-removed .pane-left { background-color: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
-    .row-added .pane-right { background-color: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
-    .empty-pane { background-color: var(--surface-1); }
-    .diff-header { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-secondary); font-weight: bold; font-size: 0.75rem; color: var(--text-dim); }
-    .header-item { padding: 8px 10px; border-bottom: 1px solid var(--border-color); }
+.diff-opt input[type="checkbox"] {
+  accent-color: var(--accent-color);
+  width: 15px;
+  height: 15px;
+}
 
-    /* ── 差异过滤 toolbar ── */
-    .diff-toolbar { font-size: 0.8rem; color: var(--text-secondary); }
-    .diff-opt { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-    .diff-opt input[type="checkbox"] { accent-color: var(--accent-color); cursor: pointer; }
-    .ctx-select { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-color); border-radius: 4px; height: 28px; padding: 0 6px; font-size: 0.8rem; cursor: pointer; }
+.f-select-modern.sm {
+  width: auto;
+  height: 30px;
+  padding: 0 8px;
+  font-size: var(--fs-sm);
+}
 
-    /* 省略分隔行 */
-    .split-row.row-ellipsis { min-height: 22px; line-height: 22px; }
-    .split-row.row-ellipsis .split-pane { text-align: center; color: var(--text-dim); font-style: italic; font-size: 0.75rem; background: var(--surface-0); }
+.diff-results {
+  flex: 1 1 auto;
+  min-height: 200px;
+  overflow-y: auto;
+  background: var(--surface-0);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-md);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.diff-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 200px;
+  padding: var(--s-6);
+  text-align: center;
+  color: var(--text-dim);
+  font-family: var(--font-ui);
+}

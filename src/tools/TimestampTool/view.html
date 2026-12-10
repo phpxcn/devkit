@@ -1,70 +1,80 @@
-<!-- 1. 实时时间仪表盘 -->
-<div class="ts-dashboard-card" style="background: linear-gradient(145deg, var(--dash-grad-start), var(--dash-grad-end)); border-radius: 16px; padding: 30px; border: 1px solid var(--border-color); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
-  <div class="dashboard-info">
-     <div style="font-size: 0.8rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px; font-weight: 700;">🚀 当前 UTC / 本地时间戳</div>
-     <div style="display: flex; align-items: baseline; gap: 4px;">
-       <span id="live-ts-s" style="font-size: 3.2rem; font-weight: 800; color: var(--text-primary); font-family: var(--font-mono); text-shadow: 0 0 20px rgba(124, 58, 237, 0.2);">0</span>
-       <span id="live-ts-ms" style="font-size: 1.4rem; color: var(--accent-color); font-weight: 600; font-family: var(--font-mono); margin-left: 2px;">.000</span>
-       <span style="font-size: 0.9rem; color: var(--text-dim); margin-left: 8px;">秒</span>
-     </div>
+<!-- 实时时间戳 -->
+<div class="hero">
+  <div>
+    <div class="hero-label">当前时间戳 · UTC</div>
+    <div class="hero-value">
+      <span id="live-ts-s">0</span><span class="accent" id="live-ts-ms">.000</span>
+      <span class="unit">秒</span>
+    </div>
   </div>
-  <div class="dashboard-timezone" style="text-align: right;">
-     <div id="live-local-clock" style="font-size: 1.2rem; color: var(--text-primary); font-weight: 500; font-family: var(--font-mono); margin-bottom: 4px;">--:--:--</div>
-     <div style="font-size: 0.75rem; color: var(--text-dim);">本地时区 (GMT+8)</div>
-  </div>
-</div>
-
-<!-- 2. 转换工具卡片 -->
-<div class="tool-card" style="padding: 24px;">
-  <div style="margin-bottom: 24px;">
-     <label class="label" style="display: block; margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; color: var(--text-primary);">
-       <i class="icon-swap" style="margin-right: 6px; color: var(--accent-color);">🔄</i> 快捷转换 (双向自动识别)
-     </label>
-     <div class="ts-input-wrapper" style="display: flex; gap: 12px;">
-       <input type="text" id="ts-input" placeholder="输入10/13位时间戳 或 日期字符串 (如 2024-01-01 12:00:00)..." 
-              style="flex: 1; padding: 14px 18px; background: var(--input-bg); border: 1.5px solid var(--border-color); border-radius: 12px; color: var(--text-primary); font-size: 1rem; outline: none; transition: border-color 0.2s;">
-       <button class="btn btn-primary" id="btn-convert-ts" style="min-width: 140px; height: 52px; border-radius: 12px; font-size: 1rem; justify-content: center; font-weight: 600;">立即转换</button>
-     </div>
-  </div>
-  
-  <!-- 3. 结果平铺网格 -->
-  <div id="ts-results-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
-     <div class="ts-result-tile" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-          <span style="font-size: 0.7rem; color: var(--text-dim); font-weight: 700; text-transform: uppercase;">时间戳 (秒)</span>
-          <button class="copy-ts-btn" data-target="res-ts-s" title="复制" style="background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--text-dim);">📋</button>
-        </div>
-        <div id="res-ts-s" style="font-family: var(--font-mono); font-size: 1.2rem; color: var(--accent-color); font-weight: 600;">-</div>
-     </div>
-
-     <div class="ts-result-tile" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-          <span style="font-size: 0.7rem; color: var(--text-dim); font-weight: 700; text-transform: uppercase;">时间戳 (毫秒)</span>
-          <button class="copy-ts-btn" data-target="res-ts-ms" title="复制" style="background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--text-dim);">📋</button>
-        </div>
-        <div id="res-ts-ms" style="font-family: var(--font-mono); font-size: 1.2rem; color: var(--accent-color); font-weight: 600;">-</div>
-     </div>
-
-     <div class="ts-result-tile" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; grid-column: span 2;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-          <span style="font-size: 0.7rem; color: var(--text-dim); font-weight: 700; text-transform: uppercase;">本地时间 / 可读日期转换</span>
-          <button class="copy-ts-btn" data-target="res-local" title="复制" style="background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--text-dim);">📋</button>
-        </div>
-        <div id="res-local" style="font-family: var(--font-mono); font-size: 1.2rem; color: var(--text-primary); font-weight: 600;">-</div>
-     </div>
-
-     <div class="ts-result-tile" style="background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; grid-column: span 2;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-          <span style="font-size: 0.7rem; color: var(--text-dim); font-weight: 700; text-transform: uppercase;">ISO 8601 标准格式</span>
-          <button class="copy-ts-btn" data-target="res-iso" title="复制" style="background: none; border: none; font-size: 1rem; cursor: pointer; color: var(--text-dim);">📋</button>
-        </div>
-        <div id="res-iso" style="font-family: var(--font-mono); font-size: 1.1rem; color: var(--text-secondary);">-</div>
-     </div>
-
-     <div style="grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--text-dim); font-size: 0.8rem; padding: 10px; background: var(--bg-secondary); border-radius: 10px; margin-top: 8px;">
-        <span>类型: <strong id="res-type" style="color: var(--accent-color);">等待识别...</strong></span>
-        <div style="width: 1px; height: 12px; background: var(--border-color);"></div>
-        <span id="res-utc" style="font-family: var(--font-mono);">UTC: --</span>
-     </div>
+  <div class="hero-side">
+    <div class="clock" id="live-local-clock">--:--:--</div>
+    <div class="tz">本地时区 (GMT+8)</div>
   </div>
 </div>
+
+<!-- 双向转换 -->
+<section class="tool-card">
+  <header class="card-header-fused">
+    <h3 class="header-title">双向转换</h3>
+    <span class="hint">输入 10 / 13 位时间戳或日期字符串，自动识别方向</span>
+  </header>
+  <div class="card-body-fused">
+    <div class="row">
+      <input
+        type="text"
+        id="ts-input"
+        class="f-input-modern grow"
+        placeholder="例如 1735689600、1735689600000 或 2025-01-01 08:00:00"
+      />
+      <button class="btn btn-primary" id="btn-convert-ts">立即转换</button>
+    </div>
+
+    <div id="ts-results-grid" class="stat-grid">
+      <div class="stat">
+        <div class="stat-head">
+          <span class="stat-label">时间戳（秒）</span>
+          <button class="icon-btn copy-ts-btn" data-target="res-ts-s" title="复制">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+        </div>
+        <div class="stat-value accent" id="res-ts-s">-</div>
+      </div>
+
+      <div class="stat">
+        <div class="stat-head">
+          <span class="stat-label">时间戳（毫秒）</span>
+          <button class="icon-btn copy-ts-btn" data-target="res-ts-ms" title="复制">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+        </div>
+        <div class="stat-value accent" id="res-ts-ms">-</div>
+      </div>
+
+      <div class="stat span-2">
+        <div class="stat-head">
+          <span class="stat-label">本地时间</span>
+          <button class="icon-btn copy-ts-btn" data-target="res-local" title="复制">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+        </div>
+        <div class="stat-value" id="res-local">-</div>
+      </div>
+
+      <div class="stat span-2">
+        <div class="stat-head">
+          <span class="stat-label">ISO 8601</span>
+          <button class="icon-btn copy-ts-btn" data-target="res-iso" title="复制">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          </button>
+        </div>
+        <div class="stat-value muted" id="res-iso">-</div>
+      </div>
+    </div>
+
+    <div class="row-between hint">
+      <span>识别为 <strong class="accent" id="res-type">等待输入</strong></span>
+      <span class="mono" id="res-utc">UTC: --</span>
+    </div>
+  </div>
+</section>

@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function() {
         const btnGen = document.getElementById('btn-gen-pwd');
         const btnCopy = document.getElementById('btn-copy-pwd');
@@ -108,7 +108,7 @@ module.exports = {
         btnGen?.addEventListener('click', generate);
         btnCopy?.addEventListener('click', () => {
             if (display.textContent === '请至少勾选一项' || display.textContent === '点击生成按钮') return;
-            window.electron.writeClipboard(display.textContent);
+            window.devkit.writeClipboard(display.textContent);
             const originalText = btnCopy.textContent;
             btnCopy.textContent = '复制成功！';
             setTimeout(() => btnCopy.textContent = originalText, 1500);

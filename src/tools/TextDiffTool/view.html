@@ -1,47 +1,43 @@
 <div class="actions-bar">
-    <button class="btn btn-primary" id="btn-compare-text">开始对比</button>
-    <button class="btn" id="btn-swap-text">交换内容</button>
-    <button class="btn" id="btn-clear-text">清空</button>
-    <div class="diff-toolbar" style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
-        <label class="diff-opt" title="只显示差异行, 关闭则全量双栏渲染">
-            <input type="checkbox" id="opt-only-diff" checked>
-            <span>仅显示差异</span>
-        </label>
-        <label class="diff-opt" title="每个差异行前后保留多少行相同内容作为上下文, 0 = 完全只显示差异行">
-            <span>上下文</span>
-            <select id="ctx-lines" class="ctx-select">
-                <option value="0">0 行</option>
-                <option value="1" selected>1 行</option>
-                <option value="3">3 行</option>
-                <option value="5">5 行</option>
-            </select>
-        </label>
-    </div>
+  <button class="btn btn-primary" id="btn-compare-text">开始对比</button>
+  <button class="btn btn-secondary" id="btn-swap-text">交换内容</button>
+  <button class="btn btn-ghost" id="btn-clear-text">清空</button>
+
+  <div class="diff-toolbar">
+    <label class="diff-opt" title="只显示差异行，关闭则全量双栏渲染">
+      <input type="checkbox" id="opt-only-diff" checked />
+      <span>仅显示差异</span>
+    </label>
+    <label class="diff-opt" title="每个差异行前后保留多少行相同内容作为上下文">
+      <span>上下文</span>
+      <select id="ctx-lines" class="f-select-modern sm">
+        <option value="0">0 行</option>
+        <option value="1" selected>1 行</option>
+        <option value="3">3 行</option>
+        <option value="5">5 行</option>
+      </select>
+    </label>
+  </div>
 </div>
 
-<div class="tool-panel diff-panel" style="max-height: 350px; flex-shrink: 1; min-height: 240px;">
-    <div class="editor-container">
-        <label class="label">原始内容</label>
-        <div class="textarea-wrapper" style="flex-grow: 1;">
-            <textarea id="text-left" placeholder="粘贴或输入原始文本..."></textarea>
-        </div>
+<div class="dual-editor compact">
+  <section class="editor-container">
+    <span class="field-label">原始内容</span>
+    <div class="textarea-wrapper">
+      <textarea id="text-left" placeholder="粘贴或输入原始文本…"></textarea>
     </div>
-    
-    <div class="editor-container">
-        <label class="label">对比内容</label>
-        <div class="textarea-wrapper" style="flex-grow: 1;">
-            <textarea id="text-right" placeholder="粘贴或输入对比文本..."></textarea>
-        </div>
+  </section>
+  <section class="editor-container">
+    <span class="field-label">对比内容</span>
+    <div class="textarea-wrapper">
+      <textarea id="text-right" placeholder="粘贴或输入对比文本…"></textarea>
     </div>
+  </section>
 </div>
 
-<div class="editor-container" style="flex-grow: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;">
-    <label class="label">对比差异 (左右对比视图)</label>
-    <div id="text-diff-results" style="flex-grow: 1; overflow-y: auto; background-color: var(--input-bg); border-radius: 8px; border: 1px solid var(--border-color); font-family: var(--font-mono); font-size: 0.85rem;">
-        <div style="color: var(--text-dim); text-align: center; padding-top: 60px;">
-            请在上方输入文本并点击“开始对比”以查看双栏对比结果
-        </div>
-    </div>
-</div>
-
-<!-- 样式已迁移至同目录 style.css（随主题皮肤自动加载） -->
+<section class="editor-container diff-result-container">
+  <span class="field-label">对比差异</span>
+  <div id="text-diff-results" class="diff-results">
+    <div class="diff-empty">在上方输入文本并点击「开始对比」，即可查看双栏对比结果</div>
+  </div>
+</section>

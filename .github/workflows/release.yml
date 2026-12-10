@@ -1,6 +1,7 @@
 name: Release Build
-# v5: 三平台构建并发布到 GitHub Releases（应用内更新走 GitHub API 检查 + 浏览器手动下载，
-# 不再同步附件到 Gitee；仓库代码由本地 push 双远端同步 Gitee）
+
+# 打 tag（v*）后构建三平台安装包，上传到 GitHub 的草稿 Release，全部完成后自动发布。
+# 代码由本地 push 双远端同步 Gitee；GitHub 只承担构建与分发。
 
 on:
   push:
@@ -8,35 +9,21 @@ on:
       - 'v*'
 
 jobs:
-  # 第一步（单独 job）：为本次 tag 创建草稿 Release，只执行一次
-  draft:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Create draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          draft: true
-          generate_release_notes: true
-
   build:
-    needs: draft
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-latest
-            builder_args: --mac --arm64 --x64
+            args: --target aarch64-apple-darwin
+          - os: macos-latest
+            args: --target x86_64-apple-darwin
           - os: windows-latest
-            builder_args: --win
-          - os: ubuntu-latest
-            builder_args: --linux
+            args: ''
+          - os: ubuntu-22.04
+            args: ''
 
-    name: Build (${{ matrix.os }})
+    name: Build (${{ matrix.os }} ${{ matrix.args }})
     runs-on: ${{ matrix.os }}
 
     permissions:
@@ -50,29 +37,38 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install Linux native build deps
-        if: matrix.os == 'ubuntu-latest'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install Linux native deps
+        if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            build-essential \
-            libcairo2-dev \
-            libpango1.0-dev \
-            libjpeg-dev \
-            libgif-dev \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
             librsvg2-dev \
-            libpixman-1-dev \
-            pkg-config
+            patchelf
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build & publish
-        run: npx electron-builder ${{ matrix.builder_args }} --publish always
+      - name: Build & upload
+        uses: tauri-apps/tauri-action@v0
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: DevKit ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
 
-  # 最后一步（单独 job）：三个平台都上传完成后，把 Draft 发布并设为最新
   publish:
     needs: build
     runs-on: ubuntu-latest

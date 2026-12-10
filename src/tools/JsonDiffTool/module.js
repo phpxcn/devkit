@@ -1,6 +1,6 @@
-const JSON5 = require('json5');
+import JSON5 from 'json5';
 
-module.exports = {
+export default {
     init: function() {
         const btnCompare = document.getElementById('btn-compare-json');
         const btnSwap = document.getElementById('btn-swap-json');

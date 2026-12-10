@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function() {
         const jwtInput = document.getElementById('jwt-input');
         const btnParse = document.getElementById('btn-parse-jwt');

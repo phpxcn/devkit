@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function () {
         // ============ 通用工具: HTML 转义/反转义 ============
         // 转义特殊字符: & < > " ' (同时用于历史渲染的 XSS 防护与 HTML 工具)
@@ -280,7 +280,7 @@ module.exports = {
         // --- 复制按钮 ---
         function copyValue(value, btn, okText) {
             if (!value) return;
-            window.electron.writeClipboard(value);
+            window.devkit.writeClipboard(value);
             const orig = btn.textContent;
             btn.textContent = okText;
             setTimeout(() => { btn.textContent = orig; }, 1200);

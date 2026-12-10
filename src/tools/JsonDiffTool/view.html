@@ -1,50 +1,45 @@
 <div class="actions-bar">
-    <button class="btn btn-primary" id="btn-compare-json">开始对比</button>
-    <button class="btn" id="btn-swap-json">左右互换</button>
-    <button class="btn" id="btn-clear-diff">全部清空</button>
+  <button class="btn btn-primary" id="btn-compare-json">开始对比</button>
+  <button class="btn btn-secondary" id="btn-swap-json">左右互换</button>
+  <button class="btn btn-ghost" id="btn-clear-diff">全部清空</button>
 </div>
 
-<!-- 差异过滤 toolbar -->
 <div class="diff-filter-bar">
-    <div class="diff-stats">
-        <span class="stat-item stat-added" id="stat-added">+0</span>
-        <span class="stat-item stat-removed" id="stat-removed">-0</span>
-        <span class="stat-item stat-changed" id="stat-changed">~0</span>
+  <div class="diff-stats">
+    <span class="stat-item stat-added" id="stat-added">+0</span>
+    <span class="stat-item stat-removed" id="stat-removed">-0</span>
+    <span class="stat-item stat-changed" id="stat-changed">~0</span>
+  </div>
+
+  <div class="diff-filter-controls">
+    <div class="seg filter-btns" role="group" aria-label="差异类型筛选">
+      <button class="btn-tab opt-btn active" data-filter="all">全部</button>
+      <button class="btn-tab opt-btn" data-filter="added">新增</button>
+      <button class="btn-tab opt-btn" data-filter="removed">删除</button>
+      <button class="btn-tab opt-btn" data-filter="changed">变更</button>
     </div>
-    <div class="diff-filter-controls">
-        <div class="filter-btns" role="group" aria-label="差异类型筛选">
-            <button class="opt-btn active" data-filter="all">全部</button>
-            <button class="opt-btn" data-filter="added">新增</button>
-            <button class="opt-btn" data-filter="removed">删除</button>
-            <button class="opt-btn" data-filter="changed">变更</button>
-        </div>
-        <input type="text" id="diff-path-filter" class="path-filter-input" placeholder="按路径过滤 (如 user.name)..." spellcheck="false">
-    </div>
+    <input type="text" id="diff-path-filter" class="f-input-modern sm path-filter-input" placeholder="按路径过滤，如 user.name" spellcheck="false" />
+  </div>
 </div>
 
-<div class="tool-panel diff-panel" style="max-height: 350px; flex-shrink: 1; min-height: 240px;">
-    <div class="editor-container">
-        <label class="label">原始 JSON (Left)</label>
-        <div class="textarea-wrapper" style="flex-grow: 1;">
-            <textarea id="json-left" placeholder="输入原始 JSON..."></textarea>
-        </div>
+<div class="dual-editor compact">
+  <section class="editor-container">
+    <span class="field-label">原始 JSON</span>
+    <div class="textarea-wrapper">
+      <textarea id="json-left" placeholder="输入原始 JSON…"></textarea>
     </div>
-    
-    <div class="editor-container">
-        <label class="label">对比 JSON (Right)</label>
-        <div class="textarea-wrapper" style="flex-grow: 1;">
-            <textarea id="json-right" placeholder="输入对比 JSON..."></textarea>
-        </div>
+  </section>
+  <section class="editor-container">
+    <span class="field-label">对比 JSON</span>
+    <div class="textarea-wrapper">
+      <textarea id="json-right" placeholder="输入对比 JSON…"></textarea>
     </div>
+  </section>
 </div>
 
-<div class="editor-container" style="margin-top: 20px; flex-grow: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden;">
-    <label class="label">对比结果分析</label>
-    <div id="diff-results" class="tree-view" style="flex-grow: 1; overflow-y: auto; background-color: var(--input-bg); border-radius: 8px; border: 1px solid var(--border-color); padding: 15px;">
-        <div style="color: var(--text-dim); text-align: center; padding-top: 40px;">
-            请在上方输入两个 JSON 对象并点击“开始对比”
-        </div>
-    </div>
-</div>
-
-<!-- 样式已迁移至同目录 style.css（随主题皮肤自动加载） -->
+<section class="editor-container diff-result-container">
+  <span class="field-label">对比结果</span>
+  <div id="diff-results" class="tree-view">
+    <div class="diff-empty">在上方输入两个 JSON 对象并点击「开始对比」</div>
+  </div>
+</section>

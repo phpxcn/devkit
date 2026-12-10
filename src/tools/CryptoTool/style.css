@@ -1,10 +1,49 @@
-/* CryptoTool 工具专属样式（原内嵌于 view.html） */
+/* CryptoTool：三栏工作区 */
+.crypto-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr);
+  gap: var(--s-4);
+  min-height: 380px;
+  flex: 1 1 0;
+}
 
-/* 算法选择 tab：未选中态透明胶囊化，选中态用全局 .btn-tab.active 强调色 */
-.crypto-tabs .btn-tab:not(.active) {
-  padding: 6px 12px;
-  font-size: 0.75rem;
-  background: transparent;
-  border-color: transparent;
-  opacity: 0.7;
+.crypto-grid .textarea-wrapper {
+  min-height: 300px;
+}
+
+.crypto-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-self: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-lg);
+}
+
+.crypto-divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: var(--s-2) 0 var(--s-1);
+}
+
+.crypto-mini {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.crypto-mini .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 980px) {
+  .crypto-grid {
+    grid-template-columns: 1fr;
+  }
+  .crypto-grid .textarea-wrapper {
+    min-height: 180px;
+  }
 }

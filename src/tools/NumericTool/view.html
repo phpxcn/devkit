@@ -1,108 +1,105 @@
-<!-- 顶部页签式切换 -->
-<div class="actions-bar" style="margin-bottom: 20px;">
-    <div class="numeric-tabs" style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn btn-tab active" data-tab="uuid">UUID 生成</button>
-        <button class="btn btn-tab" data-tab="base">进制转换</button>
-    </div>
+<div class="actions-bar">
+  <div class="seg numeric-tabs">
+    <button class="btn-tab active" data-tab="uuid">UUID 生成</button>
+    <button class="btn-tab" data-tab="base">进制转换</button>
+  </div>
 </div>
 
-<!-- ───────────────────────── Tab 1: UUID 生成 ───────────────────────── -->
+<!-- Tab 1：UUID -->
 <div class="numeric-panel" data-panel="uuid">
-    <div class="tool-card">
-        <div class="card-header-fused">
-            <label class="label">UUID 生成器</label>
+  <section class="tool-card">
+    <header class="card-header-fused">
+      <h3 class="header-title">UUID 生成器</h3>
+      <div class="card-tools">
+        <div class="seg" id="uuid-version-group">
+          <button class="btn-tab active" data-version="v4">v4</button>
+          <button class="btn-tab" data-version="v7">v7</button>
         </div>
-        <div class="card-body-fused" style="display: flex; flex-direction: column; gap: 18px;">
-
-            <!-- 版本选择 -->
-            <div class="opt-row">
-                <span class="row-label">版本</span>
-                <div class="toggle-group" id="uuid-version-group">
-                    <button class="btn btn-tab active" data-version="v4">v4</button>
-                    <button class="btn btn-tab" data-version="v7">v7</button>
-                </div>
-            </div>
-
-            <!-- 格式选项 -->
-            <div class="opt-row" style="flex-wrap: wrap;">
-                <span class="row-label">格式</span>
-                <div class="toggle-group" id="uuid-case-group">
-                    <button class="btn btn-tab active" data-case="lower">小写</button>
-                    <button class="btn btn-tab" data-case="upper">大写</button>
-                </div>
-                <div class="toggle-group" id="uuid-hyphen-group" style="margin-left: 12px;">
-                    <button class="btn btn-tab active" data-hyphen="yes">带连字符</button>
-                    <button class="btn btn-tab" data-hyphen="no">无连字符</button>
-                </div>
-            </div>
-
-            <!-- 数量 -->
-            <div class="opt-row" style="align-items: center;">
-                <span class="row-label">数量</span>
-                <input type="number" id="uuid-count" class="f-input-modern" min="1" max="1000" value="1" style="max-width: 120px;">
-                <button class="btn btn-primary btn-sm" id="btn-gen-uuid" style="margin-left: 12px;">生成</button>
-                <button class="btn btn-success btn-sm" id="btn-copy-uuid" style="margin-left: 8px;">复制全部</button>
-            </div>
-
-            <!-- 结果 -->
-            <div>
-                <label class="label" style="margin-bottom: 8px; display: block;">结果（每行一个）</label>
-                <textarea id="uuid-output" class="f-textarea" readonly placeholder="点击「生成」按钮以获取 UUID..." style="min-height: 180px; max-height: 340px; font-family: var(--font-mono);"></textarea>
-            </div>
+      </div>
+    </header>
+    <div class="card-body-fused">
+      <div class="field-row">
+        <div class="field field-fixed">
+          <span class="field-label">大小写</span>
+          <div class="seg" id="uuid-case-group">
+            <button class="btn-tab active" data-case="lower">小写</button>
+            <button class="btn-tab" data-case="upper">大写</button>
+          </div>
         </div>
+        <div class="field field-fixed">
+          <span class="field-label">连字符</span>
+          <div class="seg" id="uuid-hyphen-group">
+            <button class="btn-tab active" data-hyphen="yes">带连字符</button>
+            <button class="btn-tab" data-hyphen="no">无连字符</button>
+          </div>
+        </div>
+        <div class="field field-w-140">
+          <span class="field-label">数量</span>
+          <input type="number" id="uuid-count" class="f-input-modern" min="1" max="1000" value="1" />
+        </div>
+        <div class="field field-fixed">
+          <span class="field-label">操作</span>
+          <div class="row">
+            <button class="btn btn-primary" id="btn-gen-uuid">生成</button>
+            <button class="btn btn-secondary" id="btn-copy-uuid">复制全部</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label">结果</span>
+        <textarea id="uuid-output" class="f-textarea uuid-output" readonly placeholder="点击「生成」获取 UUID，每行一个"></textarea>
+      </div>
     </div>
+  </section>
 </div>
 
-<!-- ───────────────────────── Tab 2: 进制转换 ───────────────────────── -->
-<div class="numeric-panel" data-panel="base" style="display: none;">
-    <div class="tool-card">
-        <div class="card-header-fused">
-            <label class="label">进制转换</label>
+<!-- Tab 2：进制转换 -->
+<div class="numeric-panel" data-panel="base" style="display: none">
+  <section class="tool-card">
+    <header class="card-header-fused">
+      <h3 class="header-title">进制转换</h3>
+      <span class="hint">支持 2 / 8 / 10 / 16 进制互转</span>
+    </header>
+    <div class="card-body-fused">
+      <div class="field-row">
+        <div class="field grow">
+          <span class="field-label">输入值</span>
+          <input type="text" id="base-input" class="f-input-modern mono" placeholder="按源进制书写，例如 FF 或 255" autocomplete="off" spellcheck="false" />
         </div>
-        <div class="card-body-fused" style="display: flex; flex-direction: column; gap: 18px;">
-
-            <!-- 输入 + 源进制 -->
-            <div>
-                <label class="label" style="margin-bottom: 8px; display: block;">输入值</label>
-                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                    <input type="text" id="base-input" class="f-input-modern" placeholder="输入数字（按源进制书写）..." autocomplete="off" spellcheck="false" style="flex: 1; min-width: 240px; font-family: var(--font-mono);">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span class="row-label" style="margin: 0;">源进制</span>
-                        <select id="base-from" class="f-input-modern" style="width: auto; padding: 8px;">
-                            <option value="2">2 (二进制)</option>
-                            <option value="8">8 (八进制)</option>
-                            <option value="10" selected>10 (十进制)</option>
-                            <option value="16">16 (十六进制)</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="base-error" class="base-error" style="display: none;"></div>
-            </div>
-
-            <!-- 转换结果 -->
-            <div class="base-grid">
-                <div class="base-cell">
-                    <div class="base-cell-label">二进制 (Base 2)</div>
-                    <input type="text" id="base-out-2" class="f-input-modern base-out" readonly>
-                </div>
-                <div class="base-cell">
-                    <div class="base-cell-label">八进制 (Base 8)</div>
-                    <input type="text" id="base-out-8" class="f-input-modern base-out" readonly>
-                </div>
-                <div class="base-cell">
-                    <div class="base-cell-label">十进制 (Base 10)</div>
-                    <input type="text" id="base-out-10" class="f-input-modern base-out" readonly>
-                </div>
-                <div class="base-cell">
-                    <div class="base-cell-label">十六进制 (Base 16)</div>
-                    <input type="text" id="base-out-16" class="f-input-modern base-out" readonly>
-                </div>
-            </div>
-
-            <!-- 位长说明 -->
-            <div class="base-meta" id="base-meta">等待输入...</div>
+        <div class="field field-w-160">
+          <span class="field-label">源进制</span>
+          <select id="base-from" class="f-select-modern">
+            <option value="2">2 · 二进制</option>
+            <option value="8">8 · 八进制</option>
+            <option value="10" selected>10 · 十进制</option>
+            <option value="16">16 · 十六进制</option>
+          </select>
         </div>
+      </div>
+
+      <div id="base-error" class="base-error" style="display: none"></div>
+
+      <div class="base-grid">
+        <div class="base-cell">
+          <span class="field-label">二进制 · Base 2</span>
+          <input type="text" id="base-out-2" class="f-input-modern mono base-out" readonly />
+        </div>
+        <div class="base-cell">
+          <span class="field-label">八进制 · Base 8</span>
+          <input type="text" id="base-out-8" class="f-input-modern mono base-out" readonly />
+        </div>
+        <div class="base-cell">
+          <span class="field-label">十进制 · Base 10</span>
+          <input type="text" id="base-out-10" class="f-input-modern mono base-out" readonly />
+        </div>
+        <div class="base-cell">
+          <span class="field-label">十六进制 · Base 16</span>
+          <input type="text" id="base-out-16" class="f-input-modern mono base-out" readonly />
+        </div>
+      </div>
+
+      <div class="base-meta" id="base-meta">等待输入…</div>
     </div>
+  </section>
 </div>
-
-<!-- 样式已迁移至同目录 style.css（随主题皮肤自动加载） -->

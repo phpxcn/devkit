@@ -1,6 +1,6 @@
-const TimestampTool = require('./core');
+import TimestampTool from './core.js';
 
-module.exports = {
+export default {
     init: function() {
         const tsTool = new TimestampTool();
         const liveTsS = document.getElementById('live-ts-s');

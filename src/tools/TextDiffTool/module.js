@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function() {
         const btnCompare = document.getElementById('btn-compare-text');
         const btnSwap = document.getElementById('btn-swap-text');

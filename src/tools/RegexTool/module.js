@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function () {
         // ══════════════════════ 公共 DOM ══════════════════════
         const tabBtns          = document.querySelectorAll('.regex-tabs .btn-tab');

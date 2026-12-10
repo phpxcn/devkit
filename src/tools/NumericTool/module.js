@@ -1,4 +1,4 @@
-module.exports = {
+export default {
     init: function() {
         // ───────── 顶部 tab 切换 ─────────
         const tabs = document.querySelectorAll('.numeric-tabs .btn-tab');
@@ -90,7 +90,7 @@ module.exports = {
 
         btnCopy?.addEventListener('click', () => {
             if (!output.value) return;
-            window.electron.writeClipboard(output.value);
+            window.devkit.writeClipboard(output.value);
             const originalText = btnCopy.textContent;
             btnCopy.textContent = '已复制！';
             setTimeout(() => { btnCopy.textContent = originalText; }, 1200);

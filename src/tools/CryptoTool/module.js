@@ -1,6 +1,6 @@
-const CryptoJS = require('crypto-js');
+import CryptoJS from 'crypto-js';
 
-module.exports = {
+export default {
     init: function() {
         const tabs = document.querySelectorAll('.crypto-tabs button');
         const btnEncrypt = document.getElementById('btn-encrypt');
@@ -104,7 +104,7 @@ module.exports = {
 
         btnCopy?.addEventListener('click', () => {
             if (!outputElem.value) return;
-            window.electron.writeClipboard(outputElem.value);
+            window.devkit.writeClipboard(outputElem.value);
             const originalText = btnCopy.textContent;
             btnCopy.textContent = '已复制！';
             setTimeout(() => { btnCopy.textContent = originalText; }, 1200);

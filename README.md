@@ -1,263 +1,113 @@
-# DevKit
+# DevKit 工坊
 
-DevKit 是一款基于 Electron 构建的强大开发者工具箱应用。它集成了多种日常开发中高频使用的工具，旨在通过直观的界面和高效的交互，提升开发者的工作效率。
+开发者的一站式效率工具箱，本地优先，全部处理在进程内完成，不联网、不上传。
 
-## 📸 界面预览
+技术栈：**Tauri 2 + Rust** 外壳，前端仍是原生 HTML / CSS / JS（Vite 打包，不引入框架）。
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/json-format.png" width="420" alt="JSON 格式化"/><br/><b>JSON 格式化 / 校验</b></td>
-    <td align="center"><img src="docs/screenshots/json-diff.png" width="420" alt="JSON 对比"/><br/><b>JSON 差异对比</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/markdown-pdf.png" width="420" alt="Markdown 转 PDF"/><br/><b>Markdown 转 PDF（实时预览）</b></td>
-    <td align="center"><img src="docs/screenshots/frontend-color.png" width="420" alt="颜色格式转换"/><br/><b>前端小工具集 · 颜色转换</b></td>
-  </tr>
-</table>
+## 为什么从 Electron 换到 Tauri
 
-## ✨ 核心特性
+- **体积**：安装包从 ~100MB 降到 dmg 5.5MB / `.app` 6.9MB。
+- **依赖**：旧版为了 PDF 转 Word、Excel 转 HTML 等场景引入了 `pdfjs-dist`、`pdf-lib`、`docx`、`pptxgenjs`、`mammoth`、`xlsx`、`exceljs` 等重依赖，`node_modules` 531MB。现在这些活全交给 Rust：PDF 走 `lopdf`，Excel 走 `calamine` + `rust_xlsxwriter`，哈希走 RustCrypto，前端运行时依赖只剩 `crypto-js` / `js-yaml` / `json5` / `marked` / `papaparse`。
+- **安全**：CSP 收紧到 `script-src 'self'`，没有 Node 集成，没有 preload 桥。
 
-### 📝 JSON 工具 (JSON Tool)
-- JSON 格式化与压缩
-- JSON 语法验证（错误自动跳转到出错位置）
-- JSON 搜索与替换
-- JSON 树形视图展示（支持虚拟滚动大数据）
-- **JSON5 容错**：支持单引号、尾逗号等非标准 JSON
-- **文件导入**：一键打开 `.json` 文件载入编辑器
-- **精确字节数**：状态栏显示行数 / 字符数 / UTF-8 字节数
-
-### 🔀 JSON / 文本对比工具 (Diff Tool)
-- JSON 差异对比：统计新增 / 删除 / 变更数量，按类型筛选，支持路径关键词过滤
-- 文本差异对比：仅显示差异行 + 可调上下文（0 / 1 / 3 / 5 行），差异块之间用省略符分隔
-- 内容过多时不再淹没在冗余文本中，差异一眼可见
-
-### 🔑 JWT 解析工具 (JWT Tool)
-- 粘贴 token 自动拆解 Header / Payload / Signature
-- base64url 自动解码 + UTF-8 还原
-- 解析 `iat` / `exp` / `nbf` 时间字段为本地可读时间
-- 过期判断：已过期红色警告，有效绿色标识
-- 防抖 300ms 自动解析，XSS 防护齐全
-
-### 🔍 正则表达式测试工具 (Regex Tool)
-- 实时高亮所有匹配项
-- 5 个修饰词开关：`g` / `i` / `m` / `u` / `y`
-- 捕获组明细表格展示
-- 匹配数统计，语法错误红色提示
-- 防抖 200ms 实时执行
-
-### 🔢 数字工具集 (Numeric Tool)
-- **UUID 生成**：v4（`crypto.randomUUID`）/ v7（时间戳高位算法），批量 1–1000 个，大小写 / 连字符可切换
-- **进制转换**：2 / 8 / 10 / 16 互转，字符合法性校验，位长说明，53-bit 安全整数保护
-
-### 🎨 前端小工具集 (Frontend Tool)
-- **颜色格式转换**：HEX / RGB / HSL / HSV / CMYK 五格式实时互转，**点击大色块弹原生 color picker 选色**，最近 10 个历史色可恢复
-- **HTML 转义 / 反转义**：`<div>` ↔ `&lt;div&gt;`，五字符全转义
-
-### 📊 表格工具 (Table Tools)
-强大的表格数据转换与处理工具：
-- **文本源格式**：CSV、JSON、YAML、XML、HTML、Markdown（粘到 textarea 自动解析）
-- **二进制源**：Excel (xlsx) 通过「上传文件」按钮加载
-- **导出格式**：CSV、Excel、JSON、YAML、XML、HTML、Markdown、SQL、ASCII、LaTeX
-- 操作历史（撤销 / 重做）
-- 数据去重、转置、清除空行、大小写转换、首字母大写、查找替换
-- 单元格直接编辑，失焦保留光标，XSS 防护
-
-### 📄 Markdown 转 PDF (Markdown PDF)
-- **实时预览**：左右分栏，左侧输入 Markdown 源码，右侧实时渲染预览（所见即所得）
-- **GFM 支持**：表格、删除线、任务列表、自动链接等 GitHub Flavored Markdown 全特性
-- **页面选项**：A4 / A5 / Letter / Legal 四种纸张规格
-- **主题切换**：浅色（白底）/ 羊皮纸 / 深色三种 PDF 配色主题
-- **文件导入**：一键打开 `.md` / `.markdown` / `.txt` 文件载入
-- **中文友好**：基于 Electron 原生 `printToPDF`，完美渲染中文与 CJK 字体，无需额外字体文件
-- **所见即所得**：预览与最终 PDF 使用同一套样式表，输出结果与预览完全一致
-
-### 🧰 PDF 工具箱 (PDF Toolbox)
-一站式 PDF 处理工具，Tab 分组聚合 12 项能力，纯 JS 离线优先：
-- **格式转换**
-  - PDF → Word：提取文本生成 .docx（标题启发式）
-  - PDF → Excel：按坐标聚类文本/表格生成 .xlsx
-  - PDF → PPT：逐页渲染 PNG 全屏铺入幻灯片
-  - PDF → 图片：逐页渲染 PNG / JPG，可选 96/150/200 DPI，输出到目录
-  - Office → PDF：自动检测 LibreOffice 高质量转换；未安装时 Word/Excel 走纯 JS 降级（HTML → 原生 printToPDF），PPT 提示安装 LibreOffice
-- **页面操作**
-  - 拆分：每页一个 PDF / 按范围分组，统一 `1-3,5,8-10` 范围语法
-  - 合并：多文件选区拼接
-  - 提取页面：按范围抽出为新 PDF
-  - 删除页面：按范围剔除后输出
-- **安全优化**
-  - 压缩：可调 DPI + JPEG 质量 + 灰度，逐页重排（有损，类在线压缩器）
-  - 加密：用户密码 + 所有者密码 + 权限开关（打印/复制/修改/批注）
-  - 解密：优先 pdf-lib 密码重存，失败降级隐藏窗口 + Chromium 原生密码框 + printToPDF
-- **拖拽支持**：拖入文件即载入，自动按 tab 过滤扩展名
-
-### ⏰ 时间戳工具 (Timestamp Tool)
-- 秒级 / 毫秒级时间戳双向转换
-- 本地时间与 ISO 格式
-- 一键复制
-
-### 🔐 加密工具 (Crypto Tool)
-- 多算法：AES / DES / RC4 / TripleDES / Rabbit
-- 摘要：MD5 / SHA256
-- 编码：Base64 / URL
-- 可配置密钥
-
-### 🔑 密码生成器 (Password Tool)
-- 自定义长度
-- 字符类型选项（大写、小写、数字、特殊字符）
-- 密码强度实时显示
-
-### ⚙️ 设置中心 (Settings)
-- 皮肤切换：深邃蓝（默认深色）、纯白（浅色）、豆沙绿（护眼）、暖羊皮（护眼）
-- 字体偏好
-
-## 📥 下载与安装
-
-普通用户无需配置环境，直接下载安装包即可：
-
-👉 **前往 [Releases](https://github.com/phpxcn/devkit/releases) 页面下载最新版本**
-
-根据操作系统选择对应文件：
-
-| 平台 | 下载文件 | 安装方式 |
-| --- | --- | --- |
-| **macOS**（Apple 芯片 M1/M2/M3） | `DevKit-x.x.x-mac-arm64.dmg` | 打开 dmg，把图标拖入 `Applications` |
-| **macOS**（Intel 芯片） | `DevKit-x.x.x-mac-x64.dmg` | 同上 |
-| **Windows**（Win 10/11） | `DevKit-x.x.x-win-x64.exe` | 双击运行安装向导，可选安装路径 |
-| **Linux**（Debian / Ubuntu） | `DevKit-x.x.x-linux-x64.deb` | `sudo dpkg -i DevKit-*.deb` |
-| **Linux**（通用） | `DevKit-x.x.x-linux-x64.AppImage` | `chmod +x` 后直接运行，免安装 |
-
-> 不确定 Mac 芯片型号？点左上角 Apple 菜单  → 「关于本机」查看「芯片」一栏：Apple M 系列选 `arm64`，Intel 选 `x64`。
-
-### ⚠️ 首次打开提示（重要）
-
-本项目为个人开源软件，**未做付费代码签名**，首次安装时系统可能拦截，属正常现象：
-
-- **macOS** 提示「无法打开，因为它来自身份不明的开发者」
-  → 不要点「移除」，改为**右键（或 Control + 单击）应用图标 → 打开 → 再点「打开」**即可。
-  若右键仍被拦，终端执行：`xattr -cr /Applications/工坊\(DevKit\).app`
-
-- **Windows** 弹出蓝色「Windows 已保护你的电脑 / 未知发布者」
-  → 点「**更多信息**」→ 再点「**仍要运行**」即可安装。
-
-### 🔄 自动更新
-应用内置自动更新：发布新版本后，打开应用会自动检测并提示升级（Windows / Linux 支持静默更新；macOS 因未签名需手动下载安装）。
-
-## 🛠 技术栈
-
-- **框架核心**: [Electron](https://www.electronjs.org/) (v28)
-- **核心依赖**:
-  - `xlsx` - Excel 文件解析与导出
-  - `papaparse` - CSV 文件解析
-  - `js-yaml` / `json5` - YAML / JSON5 格式转换
-  - `marked` - Markdown 解析 (Markdown 转 PDF 工具)
-  - `pdf-lib` / `pdfjs-dist` - PDF 结构操作与渲染 (PDF 工具箱)
-  - `docx` / `pptxgenjs` / `mammoth` - Office 文档生成与解析 (PDF 工具箱)
-  - `jspdf` / `jspdf-autotable` - PDF 导出支持
-  - `crypto-js` - 加密解密
-  - `codemirror` - 代码编辑器
-  - `lz-string` - 字符串压缩
-  - `electron-updater` - 自动更新
-
-## 🚀 启动与开发
-
-确保本地已安装 [Node.js](https://nodejs.org/)（推荐 v18+）。
-
-```bash
-# 1. 安装项目依赖
-npm install
-
-# 2. 启动本地开发环境
-npm start
-```
-
-> **国内网络提示**：`npm install` 时 electron 二进制下载可能超时。可在项目根目录添加 `.npmrc`：
-> ```
-> electron_mirror=https://npmmirror.com/mirrors/electron/
-> electron_builder_binaries_mirror=https://npmmirror.com/mirrors/electron-builder-binaries/
-> ```
-
-## 📦 打包构建
-
-本项目使用 `electron-builder` 进行各平台的打包构建：
-
-```bash
-# 构建 macOS 应用程序 (.app / .dmg)
-npm run build-mac
-
-# 构建 Windows 应用程序 (.exe)
-npm run build-win
-
-# 构建 Linux 应用程序 (.AppImage / .deb / .snap)
-npm run build-linux
-```
-
-<!-- 发布新版本只需两步，GitHub Actions 会自动完成三平台打包并发布到 Releases：
-
-```bash
-npm version patch          # 1.2.0 → 1.2.1，自动生成 commit 与 tag
-git push origin main --tags # 推送 tag 触发 CI
-```
-
-CI 配置见 [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送到 `v*` tag 时，`macos-latest`（arm64 + x64）、`windows-latest`、`ubuntu-latest` 三个任务并行构建，产物由 `electron-builder` 直接上传并发布到 GitHub Releases，用户在 Releases 页面即可下载。 -->
-
-> 国内网络下 `npm install` 可能拉取 Electron 超时，本地构建前可参考上方「启动与开发」配置 `.npmrc` 镜像。
-
-## 📁 项目结构
+## 目录
 
 ```
-DevKit/
-├── main.js              # Electron 主进程（窗口管理 / IPC / 自动更新）
-├── preload.js           # 预加载脚本（contextBridge: 剪贴板 / 对话框 / 外链）
-├── index.html           # 主页面（侧边栏导航）
-├── package.json         # 项目配置
-├── .github/workflows/   # GitHub Actions 发布流水线（打 tag 自动打包并发 Release）
-│   └── release.yml
-├── assets/              # 静态资源
-│   └── icons/           # 应用图标
+devkit/
+├── index.html                应用外壳（侧栏 + 内容容器）
+├── public/                   Vite 原样拷贝：theme.js、图标、JSON 工具用的 CodeMirror
 ├── src/
-│   ├── renderer.js      # 渲染进程入口（ToolRegistry / 动态加载引擎）
-│   ├── styles.css       # 全局样式（CSS 变量 / 主题）
-│   ├── models/          # 数据模型
-│   │   └── TableDataset.js
-│   ├── converters/      # 格式转换器
-│   │   ├── TableConverterManager.js
-│   │   ├── TableConverters.js          # CSV / Excel
-│   │   ├── MarkdownConverter.js
-│   │   └── MoreConverters.js           # JSON / YAML / XML / HTML / SQL / ASCII / LaTeX
-│   ├── ui/              # UI 组件
-│   │   └── JSONTreeView.js
-│   └── tools/           # 工具模块（每个工具: view.html + module.js + 可选 style.css）
-│       ├── JsonTool/                   # JSON 格式化（含 core.js 核心逻辑）
-│       ├── JsonDiffTool/               # JSON 对比
-│       ├── TextDiffTool/               # 文本对比
-│       ├── JwtTool/                    # JWT 解析
-│       ├── RegexTool/                  # 正则表达式测试
-│       ├── NumericTool/                # UUID 生成 + 进制转换
-│       ├── FrontendTool/               # 颜色转换 + HTML 转义
-│       ├── TableTool/                  # 表格转换（含 style.css）
-│       ├── TimestampTool/              # 时间戳（含 core.js 核心逻辑）
-│       ├── MarkdownPdfTool/            # Markdown 转 PDF
-│       ├── PdfToolbox/                 # PDF 工具箱（含 style.css）
-│       ├── CryptoTool/                 # 加解密
-│       ├── PasswordTool/               # 随机密码
-│       └── SettingsTool/              # 系统设置
-└── scripts/             # 构建脚本
-    └── cleanup.js
+│   ├── bridge.js             Tauri 命令封装（devkit.*）与 window.copyToClipboard
+│   ├── renderer.js           工具注册表（TOOL_MAP）与按需动态加载
+│   ├── styles.css            全局设计系统（CSS 变量 + 组件类）
+│   └── tools/<Tool>/         view.html + style.css + module.js
+├── src-tauri/
+│   ├── src/lib.rs            插件注册与命令清单
+│   ├── src/commands/         fsx / hash / pdf / excel / convert
+│   ├── capabilities/         权限白名单（只开放必要能力）
+│   └── tauri.conf.json       窗口、包名、CSP、打包配置
+├── docs/screenshots/         界面截图
+└── .cargo/config.toml        crates 走 rsproxy 镜像
 ```
 
-## 🔌 工具模块架构
+## 开发
 
-每个工具目录下:
-- `view.html` — 视图模板（HTML + inline `<style>`）
-- `module.js` — 入口逻辑，导出 `module.exports = { init: function() {...} }`
-- `style.css`（可选） — 工具私有样式，由 renderer.js 切换工具时动态注入
+需要 Rust 1.77+ 与 Node 18+：
 
-renderer.js 维护 `ToolRegistry` 注册表，切换工具时:
-1. 调用 `window.onToolUnload` 清理旧模块（定时器等）
-2. `fs.readFileSync` 加载新工具 view.html
-3. 动态注入该工具目录下的 style.css
-4. `require` 加载 module.js 并调用 `init()`
+```bash
+npm install
+npm run dev          # 只跑前端（浏览器里验证 UI，Tauri 命令不可用）
+npm run app:dev      # 完整应用（热更新）
+npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
+```
 
-## 📄 开源许可证
+## 功能
 
-[ISC](LICENSE)
+15 个工具页，侧栏点击即加载（`import.meta.glob` 懒加载，首屏只加载外壳）：
+
+| 工具 | 实现 |
+|---|---|
+| JSON 格式化 | CodeMirror（本地 libs）+ jsonlint；JSON5 容错（>100KB 跳过容错） |
+| JSON 对比 / 文本对比 | 纯 JS，字符级与行级 diff |
+| 加解密工具 | crypto-js：AES / DES / RC4 / Base64 / URL 编解码 |
+| 随机密码 | Web Crypto |
+| 表格转换 | CSV / TSV / JSON / Markdown / HTML / XML / YAML / SQL / ASCII / LaTeX 互转；Excel 读写走 Rust |
+| 时间戳转换 | 纯 JS，秒/毫秒、时区、批量 |
+| JWT 解析 | 纯 JS，头部/载荷/签名拆解 |
+| 正则测试 | 纯 JS，分组高亮与替换预览 |
+| 数字工具 | 进制转换、位运算、单位换算 |
+| 前端小工具 | 颜色格式、px/rem、UUID 等 |
+| Cron 解析 | 纯 JS，下次执行时间预测 |
+| MD 转 PDF | marked 预览 + 三套预览主题；导出走 Rust `html_to_pdf`，另可导出 HTML |
+| PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 解密 / Office 转 PDF，全部基于 Rust |
+| 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测、恢复默认、版本与发布页 |
+
+## 界面
+
+统一设计系统（`src/styles.css`）：
+
+- **变量先行**：颜色、圆角、间距、字号全部走 CSS 变量，四套皮肤 `default`（深色）/ `light` / `green` / `sepia` 只改变量，不改结构。默认深色，侧栏底部一键切换并记忆到 `localStorage`。
+- **组件复用**：`tool-page` / `tool-card` / `btn` / `field` / `seg` / `stat` / `editor-container` 等，所有工具页共用，页面内不写内联样式。
+- **首屏不闪**：皮肤与字体在 `<head>` 里由 `public/theme.js` 同步应用，避免首屏先画深色再跳浅色。
+- **响应式**：1080px / 860px 两个断点，窄窗口自动收窄侧栏、工具页改单列。
+
+界面截图见 `docs/screenshots/`。
+
+## Rust 命令
+
+| 分类 | 命令 | 说明 |
+|---|---|---|
+| 文件 | `read_text_file` / `write_text_file` / `read_binary_base64` / `write_binary_base64` | 文本与二进制读写 |
+| 文件 | `path_exists` / `file_meta` / `read_dir` / `temp_path` / `copy_file` | 元信息、目录、临时路径、产物落盘 |
+| 哈希 | `hash_text` / `hash_file` | md5 / sha1 / sha256 / sha512，流式读大文件 |
+| PDF | `pdf_info` / `pdf_merge` / `pdf_split` / `pdf_extract` / `pdf_delete_pages` / `pdf_rotate` / `pdf_decrypt` / `pdf_compress` | 基于 lopdf，纯 Rust 无外部依赖 |
+| Excel | `xlsx_read` / `xlsx_write` | calamine 读、rust_xlsxwriter 写，支持多表与表头加粗 |
+| 转换 | `detect_libreoffice` / `office_to_pdf` / `html_to_pdf` | 复用系统 LibreOffice 无头转换 |
+| 应用 | `app_version` | 版本号来自 Cargo.toml |
+
+PDF 页码范围统一语义：`all` 或 `1-3,5,8-10`（1 基、自动升序去重）。
+
+## 能力边界
+
+旧版的四类 PDF 能力当前**没有**提供，因为纯 Rust 侧没有对应能力，而随包引入 pdfium（+10~15MB）与「缩减开销」的目标冲突：
+
+1. PDF 转 Word / Excel / PPT：需要版面分析 + 重建 Office 文档。
+2. PDF 转图片：需要 PDF 渲染器（pdfium / mupdf）。
+3. PDF 加密：`lopdf` 可读可解密，写加密需手工构造 `EncryptionState`。
+4. PDF 转 Markdown / HTML 的结构化提取。
+
+PDF 工具箱界面底部有对应脚注说明。若确需，建议按使用频率再决定接入 pdfium 或 qpdf。
+
+Markdown → PDF 走 LibreOffice 转换（`html_to_pdf`），对 CSS 的支持弱于旧版 Chromium `printToPDF`，复杂排版（分栏、绝对定位、网络字体）会有偏差；没装 LibreOffice 时可用「导出 HTML」再用浏览器打印。
+
+## 测试
+
+```bash
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+覆盖哈希已知向量、xlsx 写读往返、PDF 合并/拆分/提取/删页。
+
+## 关于旧版
+
+旧 Electron 工程（`main.js`、`preload.js`、`src/{tools,models,converters,ui,utils}` 旧实现、Electron 相关依赖、`release/`、`scripts/`）已全部移除，git 历史保留，可用 `v1.2.12` 标签回溯。
