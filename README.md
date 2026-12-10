@@ -73,7 +73,23 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 - **首屏不闪**：皮肤与字体在 `<head>` 里由 `public/theme.js` 同步应用，避免首屏先画深色再跳浅色。
 - **响应式**：1080px / 860px 两个断点，窄窗口自动收窄侧栏、工具页改单列。
 
-界面截图见 `docs/screenshots/`。
+界面截图（`docs/screenshots/`）：
+
+| 深邃 · JSON 格式化 | 深邃 · JSON 对比 |
+| --- | --- |
+| ![](docs/screenshots/01-json-dark.png) | ![](docs/screenshots/02-json-diff-dark.png) |
+
+| 雾白 · 表格转换 | 暖褐 · 前端小工具 |
+| --- | --- |
+| ![](docs/screenshots/03-table-light.png) | ![](docs/screenshots/04-frontend-sepia.png) |
+
+青禾 · 系统设置（四套皮肤一处切换）：
+
+![](docs/screenshots/05-settings-green.png)
+
+真实应用窗口（原生标题栏跟随皮肤）：
+
+![](docs/screenshots/06-app-window.png)
 
 ## Rust 命令
 
