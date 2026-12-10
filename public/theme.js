@@ -1,9 +1,14 @@
 // 首屏同步应用外观偏好（独立文件以满足 CSP 的 script-src 'self'）
 (function () {
-  var skin = localStorage.getItem('devkit-skin');
-  if (skin && skin !== 'default') {
+  var skin = localStorage.getItem('devkit-skin') || 'default';
+  var canvas = { default: '#0e1116', light: '#eef1f5', green: '#ebf0e9', sepia: '#ebdfc9' };
+  if (!canvas[skin]) skin = 'default';
+  if (skin !== 'default') {
     document.documentElement.classList.add('skin-' + skin);
   }
+  document.documentElement.dataset.skin = skin;
+  // 窗口底色由皮肤决定，避免深色皮肤启动时闪一下白
+  document.documentElement.style.backgroundColor = canvas[skin];
 
   var fonts = {
     system:

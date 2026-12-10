@@ -158,7 +158,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  background: var(--input-bg);
+  background: var(--code-bg);
 }
 
 .json-code-editor .CodeMirror {
@@ -219,14 +219,15 @@
 }
 
 /* JSON 语法着色（用 id 提升权重，覆盖 CodeMirror 默认主题的 .cm-s-default 规则） */
-#json-code-editor .CodeMirror .cm-property { color: #f472b6; }
-#json-code-editor .CodeMirror .cm-string { color: #34d399; }
-#json-code-editor .CodeMirror .cm-number { color: #fbbf24; }
-#json-code-editor .CodeMirror .cm-atom { color: #60a5fa; }
-#json-code-editor .CodeMirror .cm-keyword { color: #c084fc; }
+#json-code-editor .CodeMirror .cm-string { color: var(--token-string); }
+/* JSON 模式下键同时带 .cm-string，放在后面才能覆盖成键色 */
+#json-code-editor .CodeMirror .cm-property { color: var(--token-key); }
+#json-code-editor .CodeMirror .cm-number { color: var(--token-number); }
+#json-code-editor .CodeMirror .cm-atom { color: var(--token-literal); }
+#json-code-editor .CodeMirror .cm-keyword { color: var(--token-key); }
 #json-code-editor .CodeMirror .cm-variable { color: var(--text-primary); }
 #json-code-editor .CodeMirror .cm-error { color: var(--danger); border-bottom: 1px dotted var(--danger); }
-#json-code-editor .CodeMirror .cm-def { color: #7dd3fc; }
+#json-code-editor .CodeMirror .cm-def { color: var(--token-literal); }
 
 /* 底部操作条 */
 .actions-sep {

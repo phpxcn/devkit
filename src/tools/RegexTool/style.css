@@ -81,7 +81,7 @@
 
 .regex-flags .opt-btn.active,
 .regex-flags-small .opt-btn.active {
-  color: #fff;
+  color: var(--accent-contrast);
   background: var(--accent-color);
   font-weight: 700;
 }

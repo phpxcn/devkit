@@ -3,6 +3,7 @@
  * 与旧版差异：视图/样式用 Vite 的 ?raw 一次性打包，模块按需动态 import。
  */
 import './bridge.js'; // 注入 window.devkit / window.devkit
+import { initSkin } from './skin.js';
 
 // ---- 工具注册表：键为导航 data-page，值为工具目录名 ----
 const TOOL_MAP = {
@@ -179,24 +180,8 @@ const preferred = document.querySelector('.nav-item.active')?.dataset.page;
 const firstPorted = Object.keys(TOOL_MAP).find(
   (id) => views[`./tools/${TOOL_MAP[id].dir}/view.html`] && modules[`./tools/${TOOL_MAP[id].dir}/module.js`]
 );
-// --- 主题切换：浅色 / 深色 ---
-(function initThemeToggle() {
-  const btn = document.getElementById('theme-toggle');
-  const label = document.getElementById('theme-label');
-  if (!btn) return;
-  const apply = (skin) => {
-    document.documentElement.classList.remove('skin-light');
-    if (skin === 'light') document.documentElement.classList.add('skin-light');
-    if (label) label.textContent = skin === 'light' ? '深色主题' : '浅色主题';
-  };
-  const saved = localStorage.getItem('devkit-skin') || 'default';
-  apply(saved);
-  btn.addEventListener('click', () => {
-    const next = (localStorage.getItem('devkit-skin') === 'light') ? 'default' : 'light';
-    localStorage.setItem('devkit-skin', next);
-    apply(next);
-  });
-})();
+// --- 皮肤：四套主题由 skin.js 统一管理 ---
+initSkin();
 
 const initialPage = (preferred && views[`./tools/${TOOL_MAP[preferred]?.dir}/view.html`]) ? preferred : firstPorted;
 if (initialPage) loadTool(initialPage);

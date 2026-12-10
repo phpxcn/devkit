@@ -51,30 +51,43 @@
   min-width: 150px;
 }
 
-/* 皮肤选择 */
+/* 皮肤选择：色卡复用全局 .skin-chip，这里只放大一号 */
 .skin-picker {
   display: flex;
-  gap: var(--s-2);
+  gap: var(--s-3);
 }
 
 .skin-swatch {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: transparent;
   border: none;
   cursor: pointer;
   padding: 0;
 }
 
-.skin-chip {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  border: 1px solid var(--border-color);
-  transition: var(--transition);
-  display: block;
+.skin-picker .skin-chip {
+  width: 52px;
+  height: 34px;
+  border-radius: var(--r-sm);
+}
+
+.skin-picker .skin-chip::before {
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  left: 18px;
+  border-radius: 4px;
+}
+
+.skin-picker .skin-chip::after {
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 6px;
+  border-radius: 3px;
 }
 
 .skin-swatch.active .skin-chip {
@@ -89,6 +102,7 @@
 
 .skin-swatch.active .skin-name {
   color: var(--accent-color);
+  font-weight: 600;
 }
 
 /* 开关 */
@@ -130,7 +144,7 @@
 
 .switch input:checked + .switch-track .switch-thumb {
   transform: translateX(18px);
-  background: #fff;
+  background: var(--accent-contrast);
 }
 
 @media (max-width: 860px) {

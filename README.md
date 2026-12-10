@@ -64,10 +64,12 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 
 ## 界面
 
-统一设计系统（`src/styles.css`）：
+统一设计系统（`src/styles.css` + `src/skin.js`）：
 
-- **变量先行**：颜色、圆角、间距、字号全部走 CSS 变量，四套皮肤 `default`（深色）/ `light` / `green` / `sepia` 只改变量，不改结构。默认深色，侧栏底部一键切换并记忆到 `localStorage`。
-- **组件复用**：`tool-page` / `tool-card` / `btn` / `field` / `seg` / `stat` / `editor-container` 等，所有工具页共用，页面内不写内联样式。
+- **四套皮肤，各自完整**：`default`（深邃）/ `light`（雾白）/ `green`（青禾）/ `sepia`（暖褐）。每套都提供**同一套变量**：画布 / 侧栏 / 卡片 / 悬浮层 / 输入 / 代码底六层底色，三级文字 + 反色文字，强调色六件套，成功 / 警告 / 危险 / 提示四组语义色（含 `-soft` 底），三级边框，三档阴影，六个语法高亮 token，并声明 `color-scheme`。皮肤之间不共用任何颜色值，缺一个变量就会回落到深色，因此新增组件必须用变量取色。
+- **换肤只有一个入口**：`src/skin.js` 是皮肤的唯一事实来源（`SKINS` / `getSkin()` / `applySkin()` / `onSkinChange()`），负责挂 `skin-*` 类、写 `localStorage`、同步原生标题栏外观、广播 `devkit:skinchange`。侧栏底部按钮展开四选一弹层，设置页的四张色卡由同一份 `SKINS` 渲染，不会与真实皮肤脱节。
+- **原生标题栏跟随皮肤**：浅色皮肤会把窗口外观切到 light，不再顶一条深色标题栏；窗口背景色交给皮肤控制，避免深色启动时闪白。
+- **组件复用**：`tool-page` / `tool-card` / `btn` / `field` / `seg` / `stat` / `editor-container` 等，所有工具页共用，页面内不写内联样式，也不写硬编码颜色。
 - **首屏不闪**：皮肤与字体在 `<head>` 里由 `public/theme.js` 同步应用，避免首屏先画深色再跳浅色。
 - **响应式**：1080px / 860px 两个断点，窄窗口自动收窄侧栏、工具页改单列。
 

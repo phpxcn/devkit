@@ -63,7 +63,7 @@
   padding: 4px 10px;
   border-radius: var(--r-sm);
   background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  color: #fff; /* 浮在色块上的标签，固定白字不受皮肤影响 */
   font-size: var(--fs-xs);
   font-weight: 600;
   pointer-events: none;

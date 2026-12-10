@@ -1,6 +1,7 @@
 /**
  * 设置：皮肤 / 字体 / 侧栏 / 环境检测 / 本地偏好 / 关于
  */
+import { SKINS, applySkin, getSkin } from '../../skin.js';
 const FONTS = {
   system:
     "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', sans-serif",
@@ -12,26 +13,44 @@ const FONTS = {
 
 const RELEASES_URL = 'https://github.com/phpxcn/devkit/releases';
 
-function applySkin(skin) {
-  const root = document.documentElement;
-  ['light', 'green', 'sepia'].forEach((k) => root.classList.remove(`skin-${k}`));
-  if (skin && skin !== 'default') root.classList.add(`skin-${skin}`);
-  localStorage.setItem('devkit-skin', skin || 'default');
-  document.querySelectorAll('.skin-swatch').forEach((el) => {
-    el.classList.toggle('active', el.dataset.skin === (skin || 'default'));
+/** 皮肤按钮由 SKINS 生成，配色和底栏菜单、实际变量三处共用一份数据 */
+function renderSkinPicker() {
+  const host = document.getElementById('skin-picker');
+  if (!host) return;
+  host.innerHTML = '';
+  SKINS.forEach((skin) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'skin-swatch';
+    btn.dataset.skin = skin.id;
+    btn.title = skin.name;
+    btn.setAttribute('aria-pressed', 'false');
+
+    const chip = document.createElement('span');
+    chip.className = 'skin-chip';
+    chip.dataset.skin = skin.id;
+
+    const name = document.createElement('span');
+    name.className = 'skin-name';
+    name.textContent = skin.name;
+
+    btn.append(chip, name);
+    btn.addEventListener('click', () => applySkin(skin.id));
+    host.appendChild(btn);
   });
 }
 
 export default {
   init() {
-    const currentSkin = localStorage.getItem('devkit-skin') || 'default';
     const currentFont = localStorage.getItem('devkit-font') || 'system';
     const foldSidebar = localStorage.getItem('devkit-sidebar-collapsed') === 'true';
 
-    /* 皮肤 */
-    document.querySelectorAll('.skin-swatch').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.skin === currentSkin);
-      btn.addEventListener('click', () => applySkin(btn.dataset.skin));
+    /* 皮肤：渲染按钮后由 skin.js 统一切换，这里只负责让当前项高亮 */
+    renderSkinPicker();
+    document.querySelectorAll('#skin-picker .skin-swatch').forEach((btn) => {
+      const selected = btn.dataset.skin === getSkin();
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', String(selected));
     });
 
     /* 字体 */
