@@ -6,8 +6,8 @@
 
 ## 为什么从 Electron 换到 Tauri
 
-- **体积**：安装包从 ~100MB 降到 dmg 5.5MB / `.app` 6.9MB。
-- **依赖**：旧版为了 PDF 转 Word、Excel 转 HTML 等场景引入了 `pdfjs-dist`、`pdf-lib`、`docx`、`pptxgenjs`、`mammoth`、`xlsx`、`exceljs` 等重依赖，`node_modules` 531MB。现在这些活全交给 Rust：PDF 走 `lopdf`，Excel 走 `calamine` + `rust_xlsxwriter`，哈希走 RustCrypto，前端运行时依赖只剩 `crypto-js` / `js-yaml` / `json5` / `marked` / `papaparse`。
+- **体积**：安装包从 ~100MB 降到 dmg 24.5MB / `.app` 45MB。外壳本身只有几 MB，多出来的部分换来「开箱即用、不依赖外部软件」：内置 Typst 排版引擎（二进制 36MB，含中文字体嵌入）和 pdfium 渲染库（7.7MB）。Electron 版要达到同等能力得额外装 LibreOffice。
+- **依赖**：旧版为了 PDF 转 Word、Excel 转 HTML 等场景引入了 `pdfjs-dist`、`pdf-lib`、`docx`、`pptxgenjs`、`mammoth`、`xlsx`、`exceljs` 等重依赖，`node_modules` 531MB。现在这些活全交给 Rust：PDF 走 `lopdf`，Excel 走 `calamine` + `rust_xlsxwriter`，哈希走 RustCrypto，前端运行时依赖只剩 `crypto-js` / `js-yaml` / `json5` / `marked` / `papaparse`，PDF 与文档转换全部在 Rust 侧完成。
 - **安全**：CSP 收紧到 `script-src 'self'`，没有 Node 集成，没有 preload 桥。
 
 ## 目录
@@ -19,11 +19,14 @@ devkit/
 ├── src/
 │   ├── bridge.js             Tauri 命令封装（devkit.*）与 window.copyToClipboard
 │   ├── renderer.js           工具注册表（TOOL_MAP）与按需动态加载
+│   ├── skin.js               四套皮肤的唯一事实来源（应用 / 持久化 / 广播）
+│   ├── dropzone.js           文件拖放（Tauri 原生 onDragDropEvent 封装）
 │   ├── styles.css            全局设计系统（CSS 变量 + 组件类）
 │   └── tools/<Tool>/         view.html + style.css + module.js
 ├── src-tauri/
 │   ├── src/lib.rs            插件注册与命令清单
-│   ├── src/commands/         fsx / hash / pdf / excel / convert
+│   ├── src/commands/         fsx / hash / pdf / pdf_convert / pdf_encrypt / excel / convert / md_pdf / ooxml / render
+│   ├── resources/pdfium/     各平台 pdfium 动态库（打包进 app）
 │   ├── capabilities/         权限白名单（只开放必要能力）
 │   └── tauri.conf.json       窗口、包名、CSP、打包配置
 ├── docs/screenshots/         界面截图
@@ -32,7 +35,7 @@ devkit/
 
 ## 开发
 
-需要 Rust 1.77+ 与 Node 18+：
+需要 Rust 1.92+（typst-embed 要求）与 Node 18+：
 
 ```bash
 npm install
@@ -54,13 +57,25 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | 表格转换 | CSV / TSV / JSON / Markdown / HTML / XML / YAML / SQL / ASCII / LaTeX 互转；Excel 读写走 Rust |
 | 时间戳转换 | 纯 JS，秒/毫秒、时区、批量 |
 | JWT 解析 | 纯 JS，头部/载荷/签名拆解 |
-| 正则测试 | 纯 JS，分组高亮与替换预览 |
+| 正则测试 | 纯 JS，分组高亮与替换预览；「构造助手」38 个构造块 + 10 个常用模板，点一下填入表达式与样例文本 |
 | 数字工具 | 进制转换、位运算、单位换算 |
 | 前端小工具 | 颜色格式、px/rem、UUID 等 |
-| Cron 解析 | 纯 JS，下次执行时间预测 |
-| MD 转 PDF | marked 预览 + 三套预览主题；导出走 Rust `html_to_pdf`，另可导出 HTML |
-| PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 加密 / 解密 / 转图片 / 转 Word / 转 Excel / 转 PPT / Office 转 PDF（14 项），全部基于 Rust |
-| 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测、恢复默认、版本与发布页 |
+| Cron 解析 | 纯 JS，12 个常用模板、自然语言解释、未来 N 次执行时间（区分时刻型与频率型表述） |
+| MD 转 PDF | marked 预览 + 三套预览主题；导出 PDF 走 Rust `md_to_pdf`（comrak → Typst，内置引擎、无需 LibreOffice），另可导出 HTML；支持把 `.md/.txt` 拖进编辑器直接载入 |
+| PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 加密 / 解密 / 转图片 / 转 Word / 转 Excel / 转 PPT / Office 转 PDF（14 项），全部基于 Rust；支持从 Finder 直接拖入文件 |
+| 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测（仅「Office 转 PDF」需要）、恢复默认、版本与发布页 |
+
+## 文件拖放
+
+把文件从 Finder / 资源管理器拖进窗口就能直接处理：PDF 工具箱按当前操作收对应格式（PDF 类操作收 `.pdf`，「Office 转 PDF」收 `.docx/.xlsx/.pptx`，类型不对会提示允许的扩展名），Markdown 转 PDF 收 `.md / .markdown / .txt` 并直接渲染预览。
+
+实现走的是 Tauri 的原生拖放事件（`src/dropzone.js` 封装 `getCurrentWebview().onDragDropEvent`），不是 HTML5 的 `dragover/drop`：
+
+- webview 里的 `File` 对象拿不到本地绝对路径，HTML5 那条路无论如何取不到文件；
+- Tauri 窗口默认会自己接管系统拖放（`dragDropEnabled` 默认 `true`），网页层根本收不到 `drop`，所以早期版本拖上去毫无反应；
+- 原生事件直接给路径数组，macOS / Windows / Linux 行为一致，拖拽经过时会高亮目标卡片。
+
+`bindDropZone({ zone, onFiles })` 返回解绑函数，工具页卸载时调用即可。浏览器里跑 `npm run dev`（没有 Tauri 环境）时会自动降级为空实现，不影响预览。
 
 ## 界面
 
@@ -91,6 +106,12 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 
 ![](docs/screenshots/06-app-window.png)
 
+两个细节页——正则构造助手（左列表达式与模板、右列构造块，全部一屏可见）和 Cron 解析（右侧列出未来执行时间，可与上方自然语言解释对照）：
+
+| 深邃 · 正则构造助手 | 深邃 · Cron 解析 |
+| --- | --- |
+| ![](docs/screenshots/07-regex-builder-dark.png) | ![](docs/screenshots/08-cron-dark.png) |
+
 ## Rust 命令
 
 | 分类 | 命令 | 说明 |
@@ -102,7 +123,8 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | PDF 转换 | `pdf_to_images` / `pdf_to_pptx` / `pdf_to_docx` / `pdf_to_xlsx` | 转图片与 PPT 走 pdfium 渲染；转 Word/Excel 走文字抽取 + 手写 OOXML |
 | PDF 加密 | `pdf_encrypt` | 自实现 Standard Security Handler（RC4-128，V=2 / R=3） |
 | Excel | `xlsx_read` / `xlsx_write` | calamine 读、rust_xlsxwriter 写，支持多表与表头加粗 |
-| 转换 | `md_to_pdf` / `detect_libreoffice` / `office_to_pdf` / `html_to_pdf` | Markdown → PDF 用内置 Typst 引擎；Office → PDF 复用系统 LibreOffice |
+| 转换 | `md_to_pdf` | Markdown → PDF：comrak 解析语法树 → 生成 Typst 源码 → 内置 Typst 编译，中文字体按平台嵌入，不依赖任何外部软件 |
+| 转换 | `office_to_pdf` / `detect_libreoffice` / `html_to_pdf` | Office → PDF 复用系统 LibreOffice；`html_to_pdf` 是早期「HTML 转 PDF」的备用命令，当前界面已不调用 |
 | 应用 | `app_version` | 版本号来自 Cargo.toml |
 
 PDF 页码范围统一语义：`all` 或 `1-3,5,8-10`（1 基、自动升序去重）。
@@ -129,14 +151,26 @@ curl -L https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pd
 cp lib/libpdfium.so src-tauri/resources/pdfium/
 ```
 
+## Markdown 转 PDF
+
+排版由内置的 **Typst** 引擎完成（`md_to_pdf`），不需要装 LibreOffice、Office 或任何外部程序：
+
+1. `comrak` 把 Markdown 解析成语法树；
+2. 按语法树生成 Typst 源码（标题、列表、代码块、表格、引用、分隔线各有对应样式）；
+3. `typst-embed`（features: `pdf` + `bundled-fonts`）把 Typst 源码编译成 PDF。
+
+中文字体按平台从系统字体目录挑选并嵌入 PDF，换台机器打开也不会掉字：macOS 依次尝试 `Hiragino Sans GB` → `PingFang SC` → `Songti SC`，Windows 用 `Microsoft YaHei` / `SimHei` / `SimSun`，Linux 用 `Noto Sans CJK SC` / `WenQuanYi Micro Hei`。字体超过 40MB 会跳过，避免产物过大。
+
+已知限制见下方「能力边界」；想自己控制版面可以「导出 HTML」后用浏览器打印。
+
 ## 能力边界
 
 - PDF 转 Word / Excel 是**文字级**转换，不做版面还原：多栏、表格边框、图片不会保留，需要原样呈现请用转图片或转 PPT。
 - PDF 转 PPT 每页是一张铺满整屏的图片，可在 PowerPoint 里加批注、改顺序，但文字不可编辑。
 - PDF 转 Markdown / HTML 的结构化提取仍未提供。
 - 加密只支持 RC4-128（AES-256 会增加解密端兼容成本）。
-
-Markdown → PDF 由内置的 Typst 排版引擎完成（`md_to_pdf`）：Markdown 先由 comrak 解析成语法树，再生成 Typst 源码编译成 PDF，全程本地、不需要安装任何外部软件。中文字体按平台从系统字体目录加载并嵌入 PDF（macOS 用 Hiragino Sans GB / PingFang，Windows 用微软雅黑，Linux 用 Noto Sans CJK），所以换台机器打开也不会掉字。想自己控制排版仍可「导出 HTML」，再用浏览器打印。
+- Markdown 转 PDF 暂不解析图片：`![]()` 会输出成「图片：路径」的文字占位，需要图文混排请用「导出 HTML」再打印。
+- Markdown 转 PDF 恒为白纸黑字，预览主题只影响界面预览，不影响导出结果。
 
 ## 测试
 
@@ -144,7 +178,7 @@ Markdown → PDF 由内置的 Typst 排版引擎完成（`md_to_pdf`）：Markdo
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-覆盖：哈希已知向量、xlsx 写读往返、PDF 合并/拆分/提取/删页、加密后解密往返、pdfium 真实渲染出 PNG、docx/pptx/xlsx 结构校验。
+覆盖：哈希已知向量、xlsx 写读往返、PDF 合并/拆分/提取/删页、加密后解密往返、pdfium 真实渲染出 PNG、docx/pptx/xlsx 结构校验、Markdown → Typst → PDF 全链路（`md_pdf::converts_sample_markdown`，含中文不掉字校验）。
 
 渲染测试依赖 `src-tauri/resources/pdfium/` 下的库；也可用 `DEVKIT_PDFIUM_LIB=/abs/path/libpdfium.dylib` 指定。
 
