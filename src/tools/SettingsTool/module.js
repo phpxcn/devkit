@@ -11,7 +11,10 @@ const FONTS = {
   rounded: "'SF Pro Rounded', 'Yuanti SC', 'Hiragino Sans GB', -apple-system, sans-serif"
 };
 
-const RELEASES_URL = 'https://github.com/phpxcn/devkit/releases';
+const REPOS = {
+  github: 'https://github.com/phpxcn/devkit/releases',
+  gitee: 'https://gitee.com/phpxcn/devkit/releases'
+};
 
 /** 皮肤按钮由 SKINS 生成，配色和底栏菜单、实际变量三处共用一份数据 */
 function renderSkinPicker() {
@@ -111,8 +114,25 @@ export default {
         document.getElementById('settings-version').textContent = 'v—';
       });
 
-    document.getElementById('settings-releases').addEventListener('click', () => {
-      window.devkit.openExternal(RELEASES_URL).catch(() => {});
+    /* 仓库链接：打不开时别静默失败，把地址摆出来并复制到剪贴板 */
+    const repoDesc = document.getElementById('settings-repo-desc');
+    const repoHint = repoDesc.textContent;
+    let repoHintTimer = null;
+    document.querySelectorAll('[data-repo]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const url = REPOS[btn.dataset.repo];
+        try {
+          await window.devkit.openExternal(url);
+        } catch (err) {
+          console.error('[settings] 打开仓库链接失败', err);
+          await window.copyToClipboard(url);
+          clearTimeout(repoHintTimer);
+          repoDesc.textContent = `打不开浏览器，链接已复制：${url}`;
+          repoHintTimer = setTimeout(() => {
+            repoDesc.textContent = repoHint;
+          }, 4000);
+        }
+      });
     });
   }
 };

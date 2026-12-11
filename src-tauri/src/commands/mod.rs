@@ -1,3 +1,4 @@
+pub mod app;
 pub mod convert;
 pub mod md_pdf;
 pub mod excel;

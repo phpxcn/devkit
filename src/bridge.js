@@ -5,7 +5,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { openUrl, openPath } from '@tauri-apps/plugin-opener';
 
 /** 对话框过滤器：Tauri 的 extensions 不能带点 */
 function toTauriFilters(filters) {
@@ -97,8 +96,10 @@ export const devkit = {
 
   // ---- 应用 ----
   getVersion: () => invoke('app_version'),
-  openExternal: (url) => openUrl(url),
-  openPath: (path) => openPath(path)
+  /** 用系统默认浏览器打开链接（Rust 侧直接调系统命令，不经 opener 插件的 ACL） */
+  openExternal: (url) => invoke('open_external', { url: String(url ?? '') }),
+  /** 在文件管理器中定位文件 */
+  openPath: (path) => invoke('reveal_path', { path: String(path ?? '') })
 };
 
 window.devkit = devkit;

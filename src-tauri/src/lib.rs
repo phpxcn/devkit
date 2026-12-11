@@ -1,13 +1,12 @@
 pub mod commands;
 
-use commands::{convert, excel, fsx, hash, md_pdf, pdf, pdf_convert, pdf_encrypt};
+use commands::{app, convert, excel, fsx, hash, md_pdf, pdf, pdf_convert, pdf_encrypt};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             // 文件
             fsx::read_text_file,
@@ -44,8 +43,10 @@ pub fn run() {
             convert::office_to_pdf,
             convert::html_to_pdf,
             md_pdf::md_to_pdf,
-            // 应用信息
+            // 应用信息 / 外壳
             convert::app_version,
+            app::open_external,
+            app::reveal_path,
         ])
         .run(tauri::generate_context!())
         .expect("启动 DevKit 失败");

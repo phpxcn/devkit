@@ -86,9 +86,12 @@
       <div class="settings-row">
         <div class="settings-label">
           <div class="settings-name">反馈与更新</div>
-          <div class="settings-desc">到发布页查看最新版本</div>
+          <div class="settings-desc" id="settings-repo-desc">在 GitHub 或 Gitee 查看发布版本、提交问题</div>
         </div>
-        <button class="btn btn-secondary btn-sm" id="settings-releases">打开发布页</button>
+        <div class="settings-actions">
+          <button class="btn btn-secondary btn-sm" data-repo="github">GitHub</button>
+          <button class="btn btn-secondary btn-sm" data-repo="gitee">Gitee</button>
+        </div>
       </div>
     </div>
   </section>

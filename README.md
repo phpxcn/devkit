@@ -63,7 +63,7 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | Cron 解析 | 纯 JS，12 个常用模板、自然语言解释、未来 N 次执行时间（区分时刻型与频率型表述） |
 | MD 转 PDF | marked 预览 + 三套预览主题；导出 PDF 走 Rust `md_to_pdf`（comrak → Typst，内置引擎、无需 LibreOffice），另可导出 HTML；支持把 `.md/.txt` 拖进编辑器直接载入 |
 | PDF 工具箱 | 信息 / 合并 / 拆分 / 提取 / 删页 / 旋转 / 压缩 / 加密 / 解密 / 转图片 / 转 Word / 转 Excel / 转 PPT / Office 转 PDF（14 项），全部基于 Rust；支持从 Finder 直接拖入文件 |
-| 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测（仅「Office 转 PDF」需要）、恢复默认、版本与发布页 |
+| 系统设置 | 皮肤、字体、侧栏折叠、LibreOffice 检测（仅「Office 转 PDF」需要）、恢复默认、版本与 GitHub／Gitee 仓库入口 |
 
 ## 文件拖放
 

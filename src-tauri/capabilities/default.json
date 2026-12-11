@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "DevKit 主窗口权限：仅开放文件对话框、剪贴板、外部链接与自有命令",
+  "description": "DevKit 主窗口权限：仅开放文件对话框、剪贴板与自有命令（外链走 open_external 命令）",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -9,8 +9,6 @@
     "dialog:default",
     "clipboard-manager:allow-read-text",
     "clipboard-manager:allow-write-text",
-    "opener:allow-open-url",
-    "opener:allow-open-path",
     "core:window:allow-set-theme"
   ]
 }

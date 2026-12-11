@@ -44,6 +44,12 @@
   word-break: break-all;
 }
 
+.settings-actions {
+  display: flex;
+  gap: var(--s-2);
+  flex-shrink: 0;
+}
+
 .settings-control {
   height: 32px;
   width: auto;
