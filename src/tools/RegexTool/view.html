@@ -61,30 +61,83 @@
 <!-- Tab 2：构造助手 -->
 <div class="regex-panel" data-panel="builder" style="display: none">
   <div class="regex-scroll-wrapper">
-    <section class="tool-card">
-      <header class="card-header-fused">
-        <h3 class="header-title">当前表达式</h3>
-        <div class="card-tools">
-          <div class="regex-flags-small" role="group" aria-label="修饰词">
-            <button class="opt-btn active" data-flag-small="g" title="全局">g</button>
-            <button class="opt-btn" data-flag-small="i" title="忽略大小写">i</button>
-            <button class="opt-btn" data-flag-small="m" title="多行">m</button>
-            <button class="opt-btn" data-flag-small="u" title="Unicode">u</button>
+    <div class="builder-col">
+      <section class="tool-card">
+        <header class="card-header-fused">
+          <h3 class="header-title">当前表达式</h3>
+          <div class="card-tools">
+            <div class="regex-flags-small" role="group" aria-label="修饰词">
+              <button class="opt-btn active" data-flag-small="g" title="全局">g</button>
+              <button class="opt-btn" data-flag-small="i" title="忽略大小写">i</button>
+              <button class="opt-btn" data-flag-small="m" title="多行">m</button>
+              <button class="opt-btn" data-flag-small="u" title="Unicode">u</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="builder-copy">复制</button>
+            <button class="btn btn-ghost btn-sm" id="builder-clear">清空</button>
           </div>
-          <button class="btn btn-ghost btn-sm" id="builder-copy">复制</button>
-          <button class="btn btn-ghost btn-sm" id="builder-clear">清空</button>
+        </header>
+        <div class="card-body-fused">
+          <div class="builder-expression">
+            <span class="regex-quotemark" aria-hidden="true">/</span>
+            <input type="text" id="builder-pattern" class="f-input-modern mono" placeholder="点击下方构造块，或直接在此输入…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" />
+            <span class="regex-quotemark" aria-hidden="true">/</span>
+            <span id="builder-flags-text" class="regex-flags-text" title="点击上方 g/i/m/u 切换">g</span>
+            <button class="btn btn-secondary btn-sm" id="builder-to-tester" title="把表达式同步到「正则测试」并执行">去测试</button>
+          </div>
         </div>
-      </header>
-      <div class="card-body-fused">
-        <div class="builder-expression">
-          <span class="regex-quotemark" aria-hidden="true">/</span>
-          <input type="text" id="builder-pattern" class="f-input-modern mono" placeholder="点击下方构造块，或直接在此输入…" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" />
-          <span class="regex-quotemark" aria-hidden="true">/</span>
-          <span id="builder-flags-text" class="regex-flags-text" title="点击上方 g/i/m/u 切换">g</span>
-          <button class="btn btn-secondary btn-sm" id="builder-to-tester" title="把表达式同步到「正则测试」并执行">去测试</button>
+      </section>
+
+      <section class="tool-card">
+        <header class="card-header-fused">
+          <h3 class="header-title">常用模板</h3>
+          <span class="hint">一键填入表达式与测试文本</span>
+        </header>
+        <div class="card-body-fused">
+          <div class="template-grid">
+            <button class="template-card" data-tpl="cn-phone">
+              <span class="tpl-title">手机号</span>
+              <span class="tpl-body"><code>1[3-9]\\d{9}</code></span>
+            </button>
+            <button class="template-card" data-tpl="cn-id">
+              <span class="tpl-title">身份证</span>
+              <span class="tpl-body"><code>\\d{17}[\\dXx]</code></span>
+            </button>
+            <button class="template-card" data-tpl="email">
+              <span class="tpl-title">邮箱</span>
+              <span class="tpl-body"><code>[\\w.+-]+@[\\w-]+\\.[\\w.-]+</code></span>
+            </button>
+            <button class="template-card" data-tpl="url">
+              <span class="tpl-title">URL</span>
+              <span class="tpl-body"><code>https?:\\/\\/[\\w.-]+(?:\\/\\S*)?</code></span>
+            </button>
+            <button class="template-card" data-tpl="ipv4">
+              <span class="tpl-title">IPv4</span>
+              <span class="tpl-body"><code>\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}</code></span>
+            </button>
+            <button class="template-card" data-tpl="decimal">
+              <span class="tpl-title">小数 / 货币</span>
+              <span class="tpl-body"><code>\\d+(\\.\\d{1,2})?</code></span>
+            </button>
+            <button class="template-card" data-tpl="date-cn">
+              <span class="tpl-title">日期 YYYY-MM-DD</span>
+              <span class="tpl-body"><code>\\d{4}-\\d{2}-\\d{2}</code></span>
+            </button>
+            <button class="template-card" data-tpl="time-cn">
+              <span class="tpl-title">时间 HH:MM(:SS)</span>
+              <span class="tpl-body"><code>\\d{2}:\\d{2}(:\\d{2})?</code></span>
+            </button>
+            <button class="template-card" data-tpl="hex-color">
+              <span class="tpl-title">HEX 颜色</span>
+              <span class="tpl-body"><code>#[0-9A-Fa-f]{3,8}</code></span>
+            </button>
+            <button class="template-card" data-tpl="cn-name">
+              <span class="tpl-title">中文姓名</span>
+              <span class="tpl-body"><code>[\\u4e00-\\u9fa5]{2,4}</code></span>
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <section class="tool-card">
       <header class="card-header-fused">
@@ -154,57 +207,6 @@
             <button class="chip-btn" data-insert="\\(\\)" data-desc="转义括号">\\(\\) 括号</button>
             <button class="chip-btn" data-insert="\\[\\]" data-desc="转义方括号">\\[\\] 方括</button>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="tool-card">
-      <header class="card-header-fused">
-        <h3 class="header-title">常用模板</h3>
-        <span class="hint">一键填入表达式与测试文本</span>
-      </header>
-      <div class="card-body-fused">
-        <div class="template-grid">
-          <button class="template-card" data-tpl="cn-phone">
-            <span class="tpl-title">手机号</span>
-            <span class="tpl-body"><code>1[3-9]\\d{9}</code></span>
-          </button>
-          <button class="template-card" data-tpl="cn-id">
-            <span class="tpl-title">身份证</span>
-            <span class="tpl-body"><code>\\d{17}[\\dXx]</code></span>
-          </button>
-          <button class="template-card" data-tpl="email">
-            <span class="tpl-title">邮箱</span>
-            <span class="tpl-body"><code>[\\w.+-]+@[\\w-]+\\.[\\w.-]+</code></span>
-          </button>
-          <button class="template-card" data-tpl="url">
-            <span class="tpl-title">URL</span>
-            <span class="tpl-body"><code>https?:\\/\\/[\\w.-]+(?:\\/\\S*)?</code></span>
-          </button>
-          <button class="template-card" data-tpl="ipv4">
-            <span class="tpl-title">IPv4</span>
-            <span class="tpl-body"><code>\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}</code></span>
-          </button>
-          <button class="template-card" data-tpl="decimal">
-            <span class="tpl-title">小数 / 货币</span>
-            <span class="tpl-body"><code>\\d+(\\.\\d{1,2})?</code></span>
-          </button>
-          <button class="template-card" data-tpl="date-cn">
-            <span class="tpl-title">日期 YYYY-MM-DD</span>
-            <span class="tpl-body"><code>\\d{4}-\\d{2}-\\d{2}</code></span>
-          </button>
-          <button class="template-card" data-tpl="time-cn">
-            <span class="tpl-title">时间 HH:MM(:SS)</span>
-            <span class="tpl-body"><code>\\d{2}:\\d{2}(:\\d{2})?</code></span>
-          </button>
-          <button class="template-card" data-tpl="hex-color">
-            <span class="tpl-title">HEX 颜色</span>
-            <span class="tpl-body"><code>#[0-9A-Fa-f]{3,8}</code></span>
-          </button>
-          <button class="template-card" data-tpl="cn-name">
-            <span class="tpl-title">中文姓名</span>
-            <span class="tpl-body"><code>[\\u4e00-\\u9fa5]{2,4}</code></span>
-          </button>
         </div>
       </div>
     </section>

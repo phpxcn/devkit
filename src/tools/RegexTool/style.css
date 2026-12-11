@@ -403,3 +403,36 @@
   font-family: inherit;
   font-size: inherit;
 }
+
+/* 构造助手：左列（表达式 + 模板）上下紧排，右列构造块按内容自然增高，
+   两列都不裁切，整页超高时滚动查看 */
+.regex-panel[data-panel="builder"] {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.regex-panel[data-panel="builder"] .regex-scroll-wrapper {
+  align-items: start;
+  align-content: start;
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.builder-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  min-width: 0;
+}
+
+.regex-panel[data-panel="builder"] .builder-col > .tool-card,
+.regex-panel[data-panel="builder"] .regex-scroll-wrapper > .tool-card {
+  overflow: visible;
+  height: auto;
+}
+
+.regex-panel[data-panel="builder"] .builder-col > .tool-card > .card-body-fused,
+.regex-panel[data-panel="builder"] .regex-scroll-wrapper > .tool-card > .card-body-fused {
+  flex: 0 0 auto;
+}
