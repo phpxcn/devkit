@@ -88,6 +88,29 @@ export default {
       html += '</tbody></table>';
       gridView.innerHTML = html;
       attachGridListeners();
+      requestAnimationFrame(fillEmptyRows);
+    }
+
+    /* 行高固定 34px；数据少时补空行把网格画满可视区，不留大块空白 */
+    let fillerTimer = null;
+    function fillEmptyRows() {
+      const table = gridView.querySelector('table.preview-table');
+      if (!table) return;
+      table.querySelectorAll('tr.filler-row').forEach((tr) => tr.remove());
+      const body = table.tBodies[0];
+      const meta = dataset.getMetadata();
+      if (!body || !meta.rows) return;
+      const probe = body.querySelector('tr:not(.filler-row) td');
+      const rowH = probe ? probe.getBoundingClientRect().height : 0;
+      const headH = table.tHead ? table.tHead.getBoundingClientRect().height : 0;
+      if (!rowH) return;
+      // 减掉容器上下 1px 边框
+      const room = gridView.clientHeight - 2 - headH;
+      const want = Math.floor(room / rowH) - meta.rows;
+      if (want <= 0) return;
+      const cols = Math.max(meta.cols, 1);
+      const rowHtml = '<tr class="filler-row">' + '<td></td>'.repeat(cols) + '</tr>';
+      body.insertAdjacentHTML('beforeend', rowHtml.repeat(want));
     }
 
     function attachGridListeners() {
@@ -614,6 +637,21 @@ export default {
     /* ── 初始化 ── */
     renderConfig(currentFormat);
     syncAll();
-    return () => clearTimeout(toastTimer);
+
+    // 窗口变高变矮时重算补位行
+    const gridObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            clearTimeout(fillerTimer);
+            fillerTimer = setTimeout(fillEmptyRows, 60);
+          })
+        : null;
+    if (gridObserver) gridObserver.observe(gridView);
+
+    return () => {
+      clearTimeout(toastTimer);
+      clearTimeout(fillerTimer);
+      if (gridObserver) gridObserver.disconnect();
+    };
   }
 };

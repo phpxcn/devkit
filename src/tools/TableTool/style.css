@@ -114,9 +114,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 网格表格 */
+/* 网格表格：行高固定，表格不拉伸，数据少时由空行补满（见 fillEmptyRows） */
 .table-scroll-area > .preview-table {
-  height: 100%;
+  height: auto;
 }
 
 .preview-table {
@@ -137,6 +137,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   outline: none;
+  /* 固定行高：多行内容不撑高，少数据也不被拉伸 */
+  height: 34px;
+  box-sizing: border-box;
 }
 
 .preview-table th {
@@ -162,6 +165,16 @@
 
 .preview-table tr:hover td {
   background: var(--bg-card-hover);
+}
+
+/* 补位空行：不参与悬停与编辑，只用来把网格画到底 */
+.preview-table tr.filler-row td {
+  color: transparent;
+  pointer-events: none;
+}
+
+.preview-table tr.filler-row:hover td {
+  background: transparent;
 }
 
 /* ── 3. 生成器 ── */
