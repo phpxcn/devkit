@@ -141,77 +141,168 @@ export default {
         }
 
         // ────────────────── 中文解释生成 ──────────────────
-        function explainField(expr, label, min, max, isWday) {
-            if (expr === '*' || expr === '?') return '';
-            // 单值
-            if (/^\d+$/.test(expr)) {
-                return isWday
-                    ? `每${weekdayCN(parseInt(expr))}`
-                    : `${label} ${expr}`;
+        const WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+
+        function wdLabel(n) {
+            return `周${WEEK_CN[Number(n) % 7]}`;
+        }
+
+        // 把单个字段拆成结构：value / range / list / step / all
+        function parsePart(expr) {
+            const s = String(expr == null ? '' : expr).trim();
+            if (s === '*' || s === '?' || s === '') return { type: 'all' };
+            if (/^\d+$/.test(s)) return { type: 'value', value: Number(s) };
+            if (s.includes('/')) {
+                const [base, stepRaw] = s.split('/');
+                const step = Number(stepRaw);
+                if (base === '*' || base === '?') return { type: 'step', step, from: null, to: null };
+                if (/^\d+$/.test(base)) return { type: 'step', step, from: Number(base), to: null };
+                const m = base.match(/^(\d+)-(\d+)$/);
+                if (m) return { type: 'step', step, from: Number(m[1]), to: Number(m[2]) };
+                return { type: 'raw', raw: s };
             }
-            // 列表 a,b,c
-            if (/^\d+(,\d+)+$/.test(expr)) {
-                const vals = expr.split(',').map(Number);
-                const mapped = isWday ? vals.map(v => '周' + weekdayCN(v)).join('、') : vals.join('、');
-                return `${label}为 ${mapped}`;
-            }
-            // 范围 a-b
-            if (/^\d+-\d+$/.test(expr)) {
-                const [a, b] = expr.split('-').map(Number);
-                const s = isWday ? `周${weekdayCN(a)} 至 周${weekdayCN(b)}` : `${a} 至 ${b}`;
-                return `${label}在 ${s}`;
-            }
-            // 步长 */n 或 a-b/n 或 a/n
-            const slash = expr.split('/');
-            if (slash.length === 2) {
-                const step = slash[1];
-                let range;
-                if (slash[0] === '*') {
-                    range = isWday ? `每周` : `每${label}`;
-                } else if (/^\d+$/.test(slash[0])) {
-                    range = `${label}从 ${slash[0]} 起`;
-                } else if (/^\d+-\d+$/.test(slash[0])) {
-                    const [a, b] = slash[0].split('-');
-                    range = `${label} ${a} 到 ${b}`;
-                } else {
-                    range = expr;
+            const range = s.match(/^(\d+)-(\d+)$/);
+            if (range) return { type: 'range', from: Number(range[1]), to: Number(range[2]) };
+            if (/^\d+(,\d+)+$/.test(s)) return { type: 'list', values: s.split(',').map(Number) };
+            return { type: 'raw', raw: s };
+        }
+
+        // 时刻描述：把「分 + 时」合成一句
+        function describeTime(minExpr, hourExpr) {
+            const mi = parsePart(minExpr);
+            const ho = parsePart(hourExpr);
+            const nn = (n) => String(n).padStart(2, '0');
+            // 0-30/10 这类「区间内步长」要说清范围，否则会被误解成全天每 10 分钟
+            const stepText = mi.from != null
+                ? `${mi.from}–${mi.to != null ? mi.to : '59'} 分每 ${mi.step} 分钟`
+                : null;
+
+            // 时固定：09:00 / 09 点内每分钟
+            if (ho.type === 'value') {
+                const h = nn(ho.value);
+                switch (mi.type) {
+                    case 'value':  return `${h}:${nn(mi.value)}`;
+                    case 'all':    return `${h} 点这一小时内每分钟`;
+                    case 'step':   return stepText ? `${h} 点 ${stepText}` : `${h} 点起每 ${mi.step} 分钟`;
+                    case 'range':  return `${h} 点的 ${mi.from}–${mi.to} 分`;
+                    case 'list':   return `${h} 点的第 ${mi.values.join('、')} 分钟`;
+                    default:       return `${h} 点（分钟：${minExpr}）`;
                 }
-                return `${range}, 每 ${step}${label === '分' ? '分钟' : label === '时' ? '小时' : ''}执行一次`;
             }
-            return `${label} = ${expr}`;
+
+            // 时 *：每小时 / 每 N 分钟
+            if (ho.type === 'all' || ho.type === 'raw') {
+                switch (mi.type) {
+                    case 'all':    return '每分钟';
+                    case 'value':  return mi.value === 0 ? '每小时整点' : `每小时第 ${mi.value} 分钟`;
+                    case 'step':   return stepText ? `每小时 ${stepText}` : `每 ${mi.step} 分钟`;
+                    case 'range':  return `每小时 ${mi.from}–${mi.to} 分`;
+                    case 'list':   return `每小时第 ${mi.values.join('、')} 分钟`;
+                    default:       return `每小时（分钟：${minExpr}）`;
+                }
+            }
+
+            // 时 */n：每 N 小时
+            if (ho.type === 'step') {
+                const base = ho.from ? `从 ${nn(ho.from)} 点起每 ${ho.step} 小时` : `每 ${ho.step} 小时`;
+                switch (mi.type) {
+                    case 'all':    return `${base}内每分钟`;
+                    case 'value':  return mi.value === 0 ? `${base}整点` : `${base}的第 ${mi.value} 分钟`;
+                    case 'step':   return stepText ? `${base} ${stepText}` : `${base}、每 ${mi.step} 分钟`;
+                    case 'range':  return `${base}的 ${mi.from}–${mi.to} 分`;
+                    case 'list':   return `${base}的第 ${mi.values.join('、')} 分钟`;
+                    default:       return `${base}（分钟：${minExpr}）`;
+                }
+            }
+
+            // 时 a-b 范围
+            if (ho.type === 'range') {
+                const base = `${nn(ho.from)}–${nn(ho.to)} 点`;
+                switch (mi.type) {
+                    case 'all':    return `${base}内每分钟`;
+                    case 'value':  return `${base}的第 ${mi.value} 分钟`;
+                    case 'step':   return stepText ? `${base} ${stepText}` : `${base}每 ${mi.step} 分钟`;
+                    case 'list':   return `${base}的第 ${mi.values.join('、')} 分钟`;
+                    case 'range':  return `${base}的 ${mi.from}–${mi.to} 分`;
+                    default:       return `${base}（分钟：${minExpr}）`;
+                }
+            }
+
+            // 时列表 a,b
+            if (ho.type === 'list') {
+                const hours = ho.values.map(nn).join('、');
+                if (mi.type === 'value') return mi.value === 0 ? `${hours} 点整点` : `${hours} 点的第 ${mi.value} 分钟`;
+                if (mi.type === 'all') return `${hours} 点内每分钟`;
+                if (mi.type === 'step') return stepText ? `${hours} 点 ${stepText}` : `${hours} 点起每 ${mi.step} 分钟`;
+                if (mi.type === 'list') return `${hours} 点的第 ${mi.values.join('、')} 分钟`;
+                return `${hours} 点（分钟：${minExpr}）`;
+            }
+
+            return `${hourExpr}:${minExpr}`;
         }
-        function weekdayCN(n) {
-            const m = { 0: '日', 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '日' };
-            return m[n] ?? String(n);
+
+        // 日期描述：月 / 日 / 周
+        function describeDate(dayExpr, monthExpr, weekExpr) {
+            const mo = parsePart(monthExpr);
+            const dy = parsePart(dayExpr);
+            const wk = parsePart(weekExpr);
+            const parts = [];
+
+            // 周
+            let weekText = '';
+            if (wk.type === 'value') weekText = `每${wdLabel(wk.value)}`;
+            else if (wk.type === 'range') weekText = wk.from === wk.to ? `每${wdLabel(wk.from)}` : `${wdLabel(wk.from)}至${wdLabel(wk.to)}`;
+            else if (wk.type === 'list') weekText = wk.values.map(wdLabel).join('、');
+            else if (wk.type !== 'all') weekText = `星期（${weekExpr}）`;
+
+            // 日
+            let dayText = '';
+            if (dy.type === 'value') dayText = `${dy.value} 日`;
+            else if (dy.type === 'range') dayText = `${dy.from}–${dy.to} 日`;
+            else if (dy.type === 'list') dayText = `${dy.values.join('、')} 日`;
+            else if (dy.type !== 'all') dayText = `${dayExpr} 日`;
+
+            // 月
+            let monthText = '';
+            if (mo.type === 'value') monthText = `${mo.value} 月`;
+            else if (mo.type === 'step') monthText = mo.from != null ? `从 ${mo.from} 月起每 ${mo.step} 个月` : `每 ${mo.step} 个月`;
+            else if (mo.type === 'range') monthText = `${mo.from}–${mo.to} 月`;
+            else if (mo.type === 'list') monthText = `${mo.values.join('、')} 月`;
+            else if (mo.type !== 'all') monthText = `${monthExpr} 月`;
+
+            if (monthText) {
+                const prefix = /^(每|从)/.test(monthText) ? '' : '每年 ';
+                parts.push(`${prefix}${monthText}${dayText ? ' ' + dayText : ''}`);
+            } else if (dayText) {
+                parts.push(`每月 ${dayText}`);
+            }
+            if (weekText) parts.push(weekText);
+
+            const both = dayText && weekText;
+            return { text: parts.join('，'), both };
         }
-        function monthCN(n) {
-            return n + ' 月';
+
+        // 「09:00 执行」要有空格，「每 5 分钟执行」不用
+        function verbGap(time) {
+            return /[\d:]$/.test(time) ? ' ' : '';
         }
 
         function buildDescription(cron) {
-            const pieces = [];
-            // 日/月 优先
-            if (cron.raw.mo !== '*') {
-                pieces.push(explainField(cron.raw.mo, '月份', 1, 12) || '每年');
+            const date = describeDate(cron.raw.d, cron.raw.mo, cron.raw.w);
+            const time = describeTime(cron.raw.m, cron.raw.h);
+            const extra = date.both ? '（日和星期都限定时，满足其一即执行）' : '';
+            // 时刻型（09:00）补「每天」；频率型（每分钟 / 每小时整点 / 每 2 小时）直接接动词
+            const isClockTime = !/^(每|从)|每分钟|每小时/.test(time);
+
+            if (date.text) {
+                // 时刻以数字开头才需要空格，像「每 5 分钟」这种直接贴着写
+                const gap = /^\d/.test(time) ? ' ' : '';
+                return `${date.text}${gap}${time}${verbGap(time)}执行${extra}。`;
             }
-            if (cron.raw.d !== '*' && cron.raw.d !== '?') {
-                pieces.push(explainField(cron.raw.d, '每月第', 1, 31) || '');
+            if (isClockTime) {
+                return `每天 ${time}${verbGap(time)}执行${extra}。`;
             }
-            if (cron.raw.w !== '*' && cron.raw.w !== '?') {
-                pieces.push(explainField(cron.raw.w, '星期', 0, 7, true) || '');
-            }
-            // 时分
-            const hourPart = explainField(cron.raw.h, '时', 0, 23);
-            const minPart  = explainField(cron.raw.m, '分', 0, 59);
-            // 如果两者都是固定数字, 合并成 "HH:MM"
-            if (/^\d+$/.test(cron.raw.h) && /^\d+$/.test(cron.raw.m)) {
-                pieces.push(`在 ${pad2(+cron.raw.h)}:${pad2(+cron.raw.m)} 执行`);
-            } else if (hourPart || minPart) {
-                pieces.push([hourPart, minPart].filter(Boolean).join('，'));
-            } else {
-                pieces.push('每分钟执行');
-            }
-            return pieces.filter(Boolean).join('，') + '。';
+            return `${time}执行${extra}。`;
         }
 
         // ────────────────── 核心入口: 解析并渲染 ──────────────────
