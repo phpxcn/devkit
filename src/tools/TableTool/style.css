@@ -64,6 +64,15 @@
   background: var(--bg-card-hover);
 }
 
+.table-action:disabled,
+.table-action[disabled] {
+  opacity: 0.38;
+  cursor: default;
+  border-color: var(--border-color);
+  color: var(--text-dim);
+  background: var(--bg-card);
+}
+
 .table-action.is-danger {
   color: var(--danger);
 }

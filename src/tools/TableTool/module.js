@@ -63,6 +63,21 @@ export default {
       renderGrid();
       refreshPreview();
       updateStats();
+      updateUndoState();
+    }
+
+    /* 撤销/重做按钮：没得撤的时候置灰，免得点了像没反应 */
+    function updateUndoState() {
+      const undoBtn = document.getElementById('btn-undo-f');
+      const redoBtn = document.getElementById('btn-redo-f');
+      if (undoBtn) {
+        undoBtn.disabled = !dataset.canUndo();
+        undoBtn.title = dataset.canUndo() ? '撤销' : '没有可撤销的操作';
+      }
+      if (redoBtn) {
+        redoBtn.disabled = !dataset.canRedo();
+        redoBtn.title = dataset.canRedo() ? '重做' : '没有可重做的操作';
+      }
     }
 
     /* ── 网格 ── */
@@ -101,9 +116,9 @@ export default {
       const meta = dataset.getMetadata();
       if (!body || !meta.rows) return;
       const probe = body.querySelector('tr:not(.filler-row) td');
-      const rowH = probe ? probe.getBoundingClientRect().height : 0;
-      const headH = table.tHead ? table.tHead.getBoundingClientRect().height : 0;
-      if (!rowH) return;
+      // 布局尚未完成时量到 0，退回 CSS 里的 34px
+      const rowH = (probe && probe.getBoundingClientRect().height) || 34;
+      const headH = (table.tHead && table.tHead.getBoundingClientRect().height) || rowH;
       // 减掉容器上下 1px 边框
       const room = gridView.clientHeight - 2 - headH;
       const want = Math.floor(room / rowH) - meta.rows;
@@ -123,12 +138,14 @@ export default {
           const c = el.dataset.col;
           const val = el.innerText;
           if (el._originalValue === val) return;
-          dataset.saveToHistory();
           if (r === undefined) dataset.headers[c] = val;
           else dataset.rows[r][c] = val;
           dataset.updateMetadata();
+          // 先写值再入栈：saveToHistory 会跳过与栈顶相同的快照
+          dataset.saveToHistory();
           refreshPreview();
           updateStats();
+          updateUndoState();
         });
       });
     }
@@ -467,28 +484,34 @@ export default {
     const on = (id, handler) => document.getElementById(id)?.addEventListener('click', handler);
 
     on('btn-undo-f', () => {
-      if (dataset.undo()) syncAll();
+      if (dataset.undo()) {
+        syncAll();
+        toast('已撤销');
+      }
     });
     on('btn-redo-f', () => {
-      if (dataset.redo()) syncAll();
+      if (dataset.redo()) {
+        syncAll();
+        toast('已重做');
+      }
     });
     on('btn-transpose-f', () => {
       dataset.transpose();
       syncAll();
     });
     on('btn-clear-f', () => {
-      dataset.saveToHistory();
       dataset.headers = ['A', 'B', 'C'];
       dataset.rows = [
         ['', '', ''],
         ['', '', '']
       ];
+      dataset.saveToHistory();
       syncAll();
     });
     on('btn-rm-blank-rows', () => {
       const before = dataset.rows.length;
-      dataset.saveToHistory();
       dataset.rows = dataset.rows.filter((row) => row.some((c) => c && String(c).trim() !== ''));
+      dataset.saveToHistory();
       syncAll();
       toast(`已删除空行 ${before} → ${dataset.rows.length}`);
     });
@@ -499,18 +522,18 @@ export default {
       toast(before === dataset.rows.length ? '没有重复行' : `已去重 ${before} → ${dataset.rows.length}`);
     });
     on('btn-upper-f', () => {
-      dataset.saveToHistory();
       dataset.rows = dataset.rows.map((r) => r.map((c) => String(c).toUpperCase()));
+      dataset.saveToHistory();
       syncAll();
     });
     on('btn-lower-f', () => {
-      dataset.saveToHistory();
       dataset.rows = dataset.rows.map((r) => r.map((c) => String(c).toLowerCase()));
+      dataset.saveToHistory();
       syncAll();
     });
     on('btn-capitalize-f', () => {
-      dataset.saveToHistory();
       dataset.rows = dataset.rows.map((r) => r.map((c) => String(c).replace(/\b\w/g, (m) => m.toUpperCase())));
+      dataset.saveToHistory();
       syncAll();
     });
 
@@ -518,7 +541,6 @@ export default {
       const s = document.getElementById('search-input')?.value;
       const r = document.getElementById('replace-input')?.value ?? '';
       if (!s) return;
-      dataset.saveToHistory();
       let count = 0;
       dataset.headers = dataset.headers.map((h) => {
         if (h.includes(s)) {
@@ -538,6 +560,7 @@ export default {
         })
       );
       if (count) {
+        dataset.saveToHistory();
         syncAll();
         toast(`已替换 ${count} 处`);
       } else {
@@ -613,10 +636,10 @@ export default {
             toast('这个工作表是空的');
             return;
           }
-          dataset.saveToHistory();
           dataset.headers = sheet.rows[0].map((h) => h || '');
           dataset.rows = sheet.rows.slice(1);
           dataset.updateMetadata();
+          dataset.saveToHistory();
           if (sourceInput) sourceInput.value = '（Excel 文件已载入到网格，可直接编辑）';
           syncAll();
           toast(`已载入 ${sheet.rows.length - 1} 行`);

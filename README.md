@@ -54,7 +54,7 @@ npm run app:build    # 打包，产物在 src-tauri/target/release/bundle/
 | JSON 对比 / 文本对比 | 纯 JS，字符级与行级 diff |
 | 加解密工具 | crypto-js：AES / DES / RC4 / Base64 / URL 编解码 |
 | 随机密码 | Web Crypto |
-| 表格转换 | CSV / TSV / JSON / Markdown / HTML / XML / YAML / SQL / ASCII / LaTeX 互转；Excel 读写走 Rust |
+| 表格转换 | CSV / TSV / JSON / Markdown / HTML / XML / YAML / SQL / ASCII / LaTeX 互转；Excel 读写走 Rust；网格可编辑，支持撤销 / 重做（50 步） |
 | 时间戳转换 | 纯 JS，秒/毫秒、时区、批量 |
 | JWT 解析 | 纯 JS，头部/载荷/签名拆解 |
 | 正则测试 | 纯 JS，分组高亮与替换预览；「构造助手」38 个构造块 + 10 个常用模板，点一下填入表达式与样例文本 |

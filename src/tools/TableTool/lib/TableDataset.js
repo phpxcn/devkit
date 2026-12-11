@@ -50,6 +50,14 @@ class TableDataset {
         }
     }
     
+    canUndo() {
+        return this.historyIndex > 0;
+    }
+
+    canRedo() {
+        return this.historyIndex < this.history.length - 1;
+    }
+
     undo() {
         if (this.historyIndex > 0) {
             this.historyIndex--;
