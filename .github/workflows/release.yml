@@ -1,9 +1,9 @@
 name: Release Build
 
-# 打 tag（v*）后构建 Windows / Linux 安装包，上传到 GitHub 的草稿 Release，全部完成后自动发布。
-# macOS 包不在 CI 里出：由本机 `npm run release` 构建（需要签名私钥），再用
-# `npm run publish:gitee -- --wait-ci` 传到 Gitee 并发国内用户。
-# 这里只补 Windows / Linux 的产物与签名——它们没有签名就装不上自动更新。
+# 打 tag（v*）后构建三平台安装包，上传到 GitHub 的草稿 Release，全部完成后自动发布。
+# macOS 两边都出：CI 出一份挂到 GitHub Release（保证 GitHub 页面上有 mac 版），
+# 本机 `npm run release` 再出一份传 Gitee，供国内用户下载与自动更新。
+# 所有平台的包都必须带签名（TAURI_SIGNING_PRIVATE_KEY），否则装不上自动更新。
 
 on:
   push:
@@ -16,12 +16,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: macos-latest
+            args: --target aarch64-apple-darwin
+          - os: macos-latest
+            args: --target x86_64-apple-darwin
           - os: windows-latest
             args: ''
           - os: ubuntu-22.04
             args: ''
 
-    name: Build (${{ matrix.os }})
+    name: Build (${{ matrix.os }} ${{ matrix.args || 'default' }})
     runs-on: ${{ matrix.os }}
 
     permissions:
@@ -36,6 +40,8 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -53,6 +59,18 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # 仓库里只有 arm64 的 dylib，Intel 包必须换 x64 的，否则 PDF 功能在 Intel 机器上加载失败
+      - name: Fetch pdfium (macOS)
+        if: startsWith(matrix.os, 'macos')
+        shell: bash
+        run: |
+          arch="${{ contains(matrix.args, 'x86_64') && 'x64' || 'arm64' }}"
+          curl -sSL "https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-mac-${arch}.tgz" -o pdfium.tgz
+          tar xzf pdfium.tgz
+          mkdir -p src-tauri/resources/pdfium
+          cp lib/libpdfium.dylib src-tauri/resources/pdfium/
+          file src-tauri/resources/pdfium/libpdfium.dylib
 
       # 仓库里只提交了 macOS 的 pdfium，另外两个平台在构建前补齐
       - name: Fetch pdfium (Windows)

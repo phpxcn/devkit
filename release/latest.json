@@ -1,11 +1,31 @@
 {
   "version": "2.0.6",
   "notes": "DevKit v2.0.6",
-  "pub_date": "2026-12-15T08:04:44Z",
+  "pub_date": "2026-12-15T08:46:49Z",
   "platforms": {
     "darwin-aarch64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSG51MEMyb293bUN1RS9jcTZtem53REEwcWdLYkZDSkdZS0ZsaHUzZExFZ3BMMFJMdnp0Uk1wVEVVOWg3dEdwSEhSelMyOURQSDdGUWNzd054Z29CSXdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzIxNTg0CWZpbGU6RGV2S2l0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuNgpGOU5XZE8rWU5ia3JXV0k0SnAxRFVoZUxGYVozMVdTaERBWlhlUmsxY0lETW1tMGRWWWVTU1FzSXkyUnErVEhLYjhGT2p2RlJWMFJHWmVJMXN0bnhEZz09Cg==",
       "url": "https://gitee.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_aarch64.app.tar.gz"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHExc2FPMFFkSTZUdW4yRXdJSmI0SlZIT0VtTklQNkxFTEhuT21uWnFPRkhwb1ZDUklQNUp1eERERjd1TFhZUExPcTN0ZlByZkpYT1BaNXl4VVRQaGcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzIzNzE1CWZpbGU6RGV2S2l0XzIuMC42X2FtZDY0LkFwcEltYWdlCXZlcnNpb246Mi4wLjYKM0lZTUJiUGJFQVliQ3BReStoaTZQdHEwaVQ4TUVsQ2JPKzJKU2pkUjhva2p4ZVFNbVIwYUVveSt0VDhSK21mQXl2UUpNZG5BZEEzSHJsUFRYRVFPQnc9PQo=",
+      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_amd64.AppImage"
+    },
+    "linux-x86_64-appimage": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHExc2FPMFFkSTZUdW4yRXdJSmI0SlZIT0VtTklQNkxFTEhuT21uWnFPRkhwb1ZDUklQNUp1eERERjd1TFhZUExPcTN0ZlByZkpYT1BaNXl4VVRQaGcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzIzNzE1CWZpbGU6RGV2S2l0XzIuMC42X2FtZDY0LkFwcEltYWdlCXZlcnNpb246Mi4wLjYKM0lZTUJiUGJFQVliQ3BReStoaTZQdHEwaVQ4TUVsQ2JPKzJKU2pkUjhva2p4ZVFNbVIwYUVveSt0VDhSK21mQXl2UUpNZG5BZEEzSHJsUFRYRVFPQnc9PQo=",
+      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_amd64.AppImage"
+    },
+    "linux-x86_64-deb": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHJFS2N0alJZQXJZQkkrVlI0bEFGbUlWR3hXVlB0NXZqUEYzOFVkdE5xRjk2eWVXeEVrSCtBQmc0eHI1ZkdZZzdzSmNlQnJvREJWSWZQZ1VpYjZYeUFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzIzNzE1CWZpbGU6RGV2S2l0XzIuMC42X2FtZDY0LmRlYgl2ZXJzaW9uOjIuMC42ClNIQmJ2VkhwaVJZbXU4elhvSmhPTGkwSEdJNjFPVE1zUW5laldCTEpyMXV4Q1paNkYxcHhmYWg1dEhJSjN3eFBURHBXamNmU3pTNkY5UFFBV1Q4ekJ3PT0K",
+      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_amd64.deb"
+    },
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHNWMndFUGcrcmpDK3doc084azBoaVcyb3hVWDZ0VXEySERLenFuc0M1OERzMFdOVjlqQy9sSlh6d0JDazdyMXdieWpEN0lHdFRtbEtMQTNuNTRjekE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzI0MTU4CWZpbGU6RGV2S2l0XzIuMC42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuNgpqUWR5UjNCV0NPSWxheFJCaXlQYm9vbHlxSXVTQUdKaFNFcUhLR3E1RmJvemhEYzFGQzZGSy9zSzJIOXAxNTFLejh4ekhRaEdqWTFmRzVmM1RIQlFEUT09Cg==",
+      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_x64-setup.exe"
+    },
+    "windows-x86_64-nsis": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHNWMndFUGcrcmpDK3doc084azBoaVcyb3hVWDZ0VXEySERLenFuc0M1OERzMFdOVjlqQy9sSlh6d0JDazdyMXdieWpEN0lHdFRtbEtMQTNuNTRjekE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzI0MTU4CWZpbGU6RGV2S2l0XzIuMC42X3g2NC1zZXR1cC5leGUJdmVyc2lvbjoyLjAuNgpqUWR5UjNCV0NPSWxheFJCaXlQYm9vbHlxSXVTQUdKaFNFcUhLR3E1RmJvemhEYzFGQzZGSy9zSzJIOXAxNTFLejh4ekhRaEdqWTFmRzVmM1RIQlFEUT09Cg==",
+      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_x64-setup.exe"
     }
   }
 }

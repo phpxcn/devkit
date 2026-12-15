@@ -168,12 +168,14 @@ cp lib/libpdfium.so src-tauri/resources/pdfium/
 
 | 平台 | 谁构建 | 发到哪 | 更新包从哪下 |
 |---|---|---|---|
-| macOS | 本机 `npm run release`（有签名私钥） | Gitee 发行版 | Gitee（国内直连） |
-| Windows / Linux | 推 tag 触发 GitHub Actions | GitHub Release（同时作为 Gitee 发行版说明里的备份） | GitHub |
+| macOS（arm64 / x64） | GitHub Actions | GitHub Release + Gitee 发行版（本机再传一份） | Gitee 优先，GitHub 兜底 |
+| Windows / Linux | GitHub Actions | GitHub Release | GitHub |
 
-macOS 不交给 CI 是因为产物要直接进 Gitee：CI 出包后还得把 24MB 从 GitHub 拉到本机再上传，不如一次到位。Windows / Linux 的 dll / so 与工具链只在那边的镜像里齐备，本机交叉编译不可行。
+CI 走三平台四目标，所以 GitHub 页面上每个平台都有包；macOS 之所以还要本机再出一份，是因为国内用户从 GitHub 下 25MB 太慢，Gitee 那份才是自动更新的主源。Windows / Linux 的 dll / so 与工具链只在那边的镜像里齐备，本机交叉编译不可行。
 
-两端用同一把签名私钥：本机从 `~/.tauri/devkit.key` 读，CI 从仓库 Secrets 读（`TAURI_SIGNING_PRIVATE_KEY` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`，后者无口令就填空串）。**没有这两条 secret，CI 会在打包阶段直接失败**（`A public key has been found, but no private key`）。
+Intel Mac 的包必须配 x64 的 `libpdfium.dylib`：仓库里提交的是 arm64 版，CI 会按 target 换成对应的 `pdfium-mac-{arm64,x64}`，否则 PDF 相关功能在 Intel 机器上加载失败。
+
+两端用同一把签名私钥：本机从 `~/.tauri/devkit.key` 读，CI 从仓库 Secrets 读（`TAURI_SIGNING_PRIVATE_KEY` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`）。**私钥没有口令时，PASSWORD 那条 secret 必须不存在或为空**——填任何字符都会报 `incorrect updater private key password`；两条都缺则报 `A public key has been found, but no private key`。
 
 ### 每次发版
 
@@ -181,7 +183,7 @@ macOS 不交给 CI 是因为产物要直接进 Gitee：CI 出包后还得把 24M
 npm version patch          # 改版本 + 提交 + 打 tag（minor / major 同理）
 npm run release            # 本机构建 macOS：dmg + .app.tar.gz + .sig，写好 release/latest.json
 git add release/latest.json && git commit -m "release: v$(node -p "require('./package.json').version")"
-git push origin master --tags        # 推 tag 会触发 GitHub Actions 构建 Windows/Linux
+git push origin master --tags        # 推 tag 触发 CI 构建三平台，挂到 GitHub Release
 npm run publish:gitee -- --wait-ci   # 传 mac 包到 Gitee，等 CI 完成后合并 Windows/Linux 条目
 ```
 
