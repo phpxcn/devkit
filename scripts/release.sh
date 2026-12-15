@@ -14,6 +14,7 @@ if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
   export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:-}"
 fi
 
+node scripts/clean-bundle.mjs
 npm run build
 ./node_modules/.bin/tauri build
 node scripts/release-meta.mjs
