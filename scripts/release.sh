@@ -19,7 +19,8 @@ npm run build
 node scripts/release-meta.mjs
 
 echo
-echo "打包完成。发布还差三步："
-echo "  1) git add release/latest.json && git commit -m \"release: v$(node -p "require('./package.json').version")\""
-echo "  2) git push origin master --tags"
-echo "  3) 在 GitHub 建对应 tag 的 Release，上传 .app.tar.gz 与 latest.json"
+echo "打包完成（macOS）。接下来两条命令："
+echo "  1) git add release/latest.json Cargo.lock 2>/dev/null; git commit -m \"release: v$(node -p "require('./package.json').version")\" && git push origin master --tags"
+echo "     （推 tag 后 GitHub Actions 会构建 Windows/Linux 并发布到 GitHub Release）"
+echo "  2) npm run publish:gitee -- --wait-ci"
+echo "     （传 mac 包到 Gitee；等 CI 跑完把 Windows/Linux 条目合并进 latest.json）"

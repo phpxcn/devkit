@@ -57,8 +57,8 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFFRkZEMDE5NUMxRTM1RDkKUldUWk5SNWNHZEQvSHExVGhvODVybFVLdjdYcFAvQU1XSUN4QkFmb1MrRi9NZDgySytaWDBiZ3gK",
       "endpoints": [
-        "https://github.com/phpxcn/devkit/releases/latest/download/latest.json",
-        "https://gitee.com/phpxcn/devkit/raw/master/release/latest.json"
+        "https://gitee.com/phpxcn/devkit/raw/master/release/latest.json",
+        "https://github.com/phpxcn/devkit/releases/latest/download/latest.json"
       ]
     }
   }

@@ -156,7 +156,7 @@ cp lib/libpdfium.so src-tauri/resources/pdfium/
 应用内置自动更新（`tauri-plugin-updater` + minisign 签名校验）：
 
 - 设置页「版本更新」可手动检查；「启动时自动检查」默认打开，启动 2.5 秒后静默查一次，失败不打扰。
-- 检查地址：`https://github.com/phpxcn/devkit/releases/latest/download/latest.json`，失败再试 `https://gitee.com/phpxcn/devkit/raw/master/release/latest.json`。
+- 检查地址：`https://gitee.com/phpxcn/devkit/raw/master/release/latest.json`（国内优先），失败再试 `https://github.com/phpxcn/devkit/releases/latest/download/latest.json`。
 - 下载的更新包必须通过内置公钥验签才安装，验签失败只会提示错误、不会替换应用。
 - 安装完成后需要退出并重新打开应用（不做自动重启）。
 
@@ -164,18 +164,34 @@ cp lib/libpdfium.so src-tauri/resources/pdfium/
 
 版本号只有一个地方：`package.json`。`tauri.conf.json` 的 `version` 指向 `"../package.json"`，所以程序里显示的版本、安装包文件名、`latest.json` 全跟着它走。
 
-每次发版：
+### 发布分工
+
+| 平台 | 谁构建 | 发到哪 | 更新包从哪下 |
+|---|---|---|---|
+| macOS | 本机 `npm run release`（有签名私钥） | Gitee 发行版 | Gitee（国内直连） |
+| Windows / Linux | 推 tag 触发 GitHub Actions | GitHub Release（同时作为 Gitee 发行版说明里的备份） | GitHub |
+
+macOS 不交给 CI 是因为产物要直接进 Gitee：CI 出包后还得把 24MB 从 GitHub 拉到本机再上传，不如一次到位。Windows / Linux 的 dll / so 与工具链只在那边的镜像里齐备，本机交叉编译不可行。
+
+两端用同一把签名私钥：本机从 `~/.tauri/devkit.key` 读，CI 从仓库 Secrets 读（`TAURI_SIGNING_PRIVATE_KEY` + `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`，后者无口令就填空串）。**没有这两条 secret，CI 会在打包阶段直接失败**（`A public key has been found, but no private key`）。
+
+### 每次发版
 
 ```bash
 npm version patch          # 改版本 + 提交 + 打 tag（minor / major 同理）
-npm run release            # 构建 app/dmg，产出 .app.tar.gz 与 .sig，写好 release/latest.json
+npm run release            # 本机构建 macOS：dmg + .app.tar.gz + .sig，写好 release/latest.json
 git add release/latest.json && git commit -m "release: v$(node -p "require('./package.json').version")"
-git push origin master --tags
+git push origin master --tags        # 推 tag 会触发 GitHub Actions 构建 Windows/Linux
+npm run publish:gitee -- --wait-ci   # 传 mac 包到 Gitee，等 CI 完成后合并 Windows/Linux 条目
 ```
 
-最后在 GitHub 建一个与 npm 打的 tag 同名的 Release，上传 `DevKit_<版本>_aarch64.app.tar.gz` 和 `latest.json`。`release/latest.json` 之所以要进仓库，是因为它是 Gitee 那条备用检查地址的内容。
+`publish:gitee` 做的事：按当前版本号找到（或新建）Gitee 发行版 → 传 dmg / `.app.tar.gz` / `.sig` → 把 `latest.json` 里的 macOS 地址改写为 Gitee 直链、合并 CI 那份里的 `windows-x86_64` / `linux-x86_64` 条目 → 传 `latest.json` → 更新仓库里的 `release/latest.json`。同名附件会先删再传，所以重跑是安全的。
+
+令牌：Gitee 私人令牌（只勾 `projects`）放 `GITEE_TOKEN`，或写到 `~/.config/devkit/gitee-token`（权限 600）。忘了推 tag 时脚本会直接报「Gitee 上还没有 vX，先 push」，不会建出半截发行版。
 
 > 注意：`npm version` 要求工作区干净，所以每次都要先提交手上的改动；`latest.json` 只能等打包后才生成，因此每个版本会有「版本号」和「更新清单」两个提交。
+
+> Gitee 附件单文件上限 100MB、单仓库附件总量 1G（社区版），一版约 50MB，发十个版本左右需要清理旧发行版的附件。
 
 macOS 上应用未做代码签名/公证，首次打开仍需右键「打开」；自动更新本身不依赖 Apple 证书，但要走 Gatekeeper 校验的分发渠道时，建议补上 Developer ID 签名与公证。
 

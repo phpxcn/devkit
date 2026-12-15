@@ -13,6 +13,7 @@
     "app:build": "tauri build",
     "release": "bash scripts/release.sh",
     "release:meta": "node scripts/release-meta.mjs",
+    "publish:gitee": "node scripts/publish-gitee.mjs",
     "version": "node scripts/sync-version.mjs && git add src-tauri/Cargo.toml"
   },
   "dependencies": {

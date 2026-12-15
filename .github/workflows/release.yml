@@ -1,7 +1,9 @@
 name: Release Build
 
-# 打 tag（v*）后构建三平台安装包，上传到 GitHub 的草稿 Release，全部完成后自动发布。
-# 代码由本地 push 双远端同步 Gitee；GitHub 只承担构建与分发。
+# 打 tag（v*）后构建 Windows / Linux 安装包，上传到 GitHub 的草稿 Release，全部完成后自动发布。
+# macOS 包不在 CI 里出：由本机 `npm run release` 构建（需要签名私钥），再用
+# `npm run publish:gitee -- --wait-ci` 传到 Gitee 并发国内用户。
+# 这里只补 Windows / Linux 的产物与签名——它们没有签名就装不上自动更新。
 
 on:
   push:
@@ -14,16 +16,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
-            args: --target aarch64-apple-darwin
-          - os: macos-latest
-            args: --target x86_64-apple-darwin
           - os: windows-latest
             args: ''
           - os: ubuntu-22.04
             args: ''
 
-    name: Build (${{ matrix.os }} ${{ matrix.args }})
+    name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
 
     permissions:
@@ -38,8 +36,6 @@ jobs:
           cache: npm
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: swatinem/rust-cache@v2
         with:
@@ -80,6 +76,9 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 缺这两条会直接打包失败（A public key has been found, but no private key）
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: DevKit ${{ github.ref_name }}
