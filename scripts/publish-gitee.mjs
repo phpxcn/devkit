@@ -1,28 +1,31 @@
 #!/usr/bin/env node
 /**
- * 把本机打出来的 macOS 产物发布到 Gitee 发行版，并合并 Windows/Linux 条目。
+ * 把 macOS 产物发布到 Gitee 发行版，并把 Windows/Linux 的包一起镜像过去。
  *
- * 分工（C2 方案）：
- *   macOS       本机 `npm run release` 出包，本脚本传 Gitee —— 国内用户从这里更新
- *   Windows/Linux 推 tag 后由 GitHub Actions 构建并签名，本脚本把它们的条目合并进同一份 latest.json
+ * 分工：
+ *   macOS       本机 `npm run release` 出包上传（要签名私钥），国内用户从这里更新
+ *   Windows/Linux 推 tag 后由 GitHub Actions 构建并签名，本脚本把它们下载下来一起传 Gitee
  *
  * 用法：
- *   npm run publish:gitee                  # 传 mac 包；latest.json 只含 darwin
- *   npm run publish:gitee -- --wait-ci     # 等 GitHub CI 发布完，再把 win/linux 条目一起合并
- *   npm run publish:gitee -- --dry-run     # 只打印计划，不发任何请求、不写文件
+ *   npm run publish:gitee                  # 只发 mac；latest.json 也只含 darwin
+ *   npm run publish:gitee -- --wait-ci     # 等 CI 发布完，把 win/linux 的包下载并镜像到 Gitee
+ *   npm run publish:gitee -- --no-mirror   # 只合并 win/linux 条目（url 仍指向 GitHub），不传它们的包
+ *   npm run publish:gitee -- --dry-run     # 只打印计划，不写文件
  *   npm run publish:gitee -- --print       # 只打印将要写入的 latest.json
  *
  * 环境变量：
  *   GITEE_TOKEN        Gitee 私人令牌（勾 projects 权限）；也可写到 ~/.config/devkit/gitee-token
  *   GITEE_OWNER/REPO   默认 phpxcn / devkit
- *   GITHUB_REPO        默认 phpxcn/devkit（用于取 CI 产出的 latest.json）
+ *   GITHUB_REPO        默认 phpxcn/devkit（用于取 CI 产出的 latest.json 与产物）
  *   GITEE_API_BASE     默认 https://gitee.com/api/v5（测试时可指向本地 mock）
  *   GITHUB_RELEASES_BASE  默认 https://github.com/<repo>/releases
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import {
   BUNDLE_DMG,
   DARWIN_TARGET,
@@ -40,7 +43,11 @@ const DRY = has('--dry-run');
 const PRINT_ONLY = has('--print');
 const MERGE_CI = has('--merge-ci') || has('--wait-ci') || DRY;
 const WAIT_CI = has('--wait-ci');
+// 合并 CI 清单的同时，默认把 win/linux 的安装包也搬上 Gitee：国内直连 GitHub 下 20~30MB 基本拿不动
+const MIRROR_CI = MERGE_CI && !has('--no-mirror');
 const WAIT_MINUTES = Number((args.find((a) => a.startsWith('--wait-min=')) || '').split('=')[1] || 25);
+// Gitee 附件单文件上限 100MB（按 100*1024*1024 字节算），超了接口会直接拒
+const GITEE_MAX_ATTACH = 100 * 1024 * 1024;
 
 const OWNER = process.env.GITEE_OWNER || 'phpxcn';
 const REPO = process.env.GITEE_REPO || 'devkit';
@@ -160,8 +167,10 @@ async function ensureRelease(tag, version, assetNames) {
       body: [
         `DevKit ${version}`,
         '',
-        'macOS：本机构建，`DevKit_<版本>_aarch64.dmg` 安装，`*.app.tar.gz` 供应用内自动更新。',
-        'Windows / Linux：由 GitHub Actions 构建（同一 tag），可从本次发行版附件或 GitHub Release 获取。',
+        'macOS：`DevKit_<版本>_aarch64.dmg` 安装，`*.app.tar.gz` 供应用内自动更新。',
+        'Windows：`DevKit_<版本>_x64-setup.exe` 安装。',
+        'Linux：`.deb` 安装，`.AppImage` 免安装。',
+        'Windows / Linux 的包由 GitHub Actions 构建（同一 tag），此处为镜像，方便国内直连下载。',
         '',
         '附件：',
         ...assetNames.map((n) => `- ${n}`),
@@ -174,13 +183,18 @@ async function ensureRelease(tag, version, assetNames) {
 
 /** 同名附件不能直接覆盖，先删再传，保证重跑幂等。 */
 async function replaceAttachment(releaseId, filePath, name) {
-  const size = statSync(filePath).size;
   if (DRY) {
-    log(`[dry] 上传 ${name}（${(size / 1024 / 1024).toFixed(1)}MB，同名旧附件会先删）`);
+    const size = filePath ? statSync(filePath).size : 0;
+    log(`[dry] 上传 ${name}${size ? `（${(size / 1024 / 1024).toFixed(1)}MB）` : ''}，同名旧附件会先删`);
     return;
   }
+  const size = statSync(filePath).size;
   const list = await api(`/repos/${OWNER}/${REPO}/releases/${releaseId}/attach_files`);
   const hit = Array.isArray(list) ? list.find((a) => a.name === name) : null;
+  if (hit && hit.size === size && !has('--force')) {
+    log(`  ${name} 已在，大小一致，跳过（要重传加 --force）`);
+    return;
+  }
   if (hit) {
     await api(`/repos/${OWNER}/${REPO}/releases/${releaseId}/attach_files/${hit.id}`, { method: 'DELETE' });
     log(`  已删同名旧附件 ${name}`);
@@ -215,6 +229,65 @@ async function fetchCiMeta(tag) {
     }
     await sleep(30_000);
   }
+}
+
+/** 预检体积：Gitee 拒收超限文件，先探明大小再决定下不下载。 */
+async function probeSize(url) {
+  try {
+    const res = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(30_000) });
+    if (!res.ok) return null;
+    const len = Number(res.headers.get('content-length') || 0);
+    return len > 0 ? len : null;
+  } catch {
+    return null;
+  }
+}
+
+async function download(url, dest) {
+  const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10 * 60_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(dest));
+  return statSync(dest).size;
+}
+
+/**
+ * 把 latest.json 里指向 GitHub 的 win/linux 产物拉到本地，准备一起传 Gitee。
+ * 同一个包可能被多个条目引用（windows-x86_64 与 windows-x86_64-nsis 共用一个 exe），按 URL 去重。
+ */
+async function stageCiArtifacts(platforms, giteeDl) {
+  const byUrl = new Map();
+  for (const [key, val] of Object.entries(platforms)) {
+    if (key.startsWith('darwin') || !val?.url || val.url.startsWith(giteeDl)) continue;
+    const name = basename(decodeURIComponent(new URL(val.url).pathname));
+    const entry = byUrl.get(val.url) || { name, keys: [] };
+    entry.keys.push(key);
+    byUrl.set(val.url, entry);
+  }
+  if (!byUrl.size) return [];
+
+  const dir = mkdtempSync(join(tmpdir(), 'devkit-ci-'));
+  const staged = [];
+  for (const [url, entry] of byUrl) {
+    const size = await probeSize(url);
+    if (size && size > GITEE_MAX_ATTACH) {
+      log(`  跳过 ${entry.name}：${(size / 1024 / 1024).toFixed(1)}MB 超过 Gitee 单文件 100MB 上限，该条目继续走 GitHub`);
+      continue;
+    }
+    if (DRY) {
+      log(`[dry] 下载 ${entry.name}${size ? `（${(size / 1024 / 1024).toFixed(1)}MB）` : ''} 并传 Gitee`);
+      staged.push({ path: null, name: entry.name, keys: entry.keys });
+      continue;
+    }
+    const dest = join(dir, entry.name);
+    try {
+      const got = await download(url, dest);
+      log(`  已取到 CI 产物 ${entry.name}（${(got / 1024 / 1024).toFixed(1)}MB）`);
+      staged.push({ path: dest, name: entry.name, keys: entry.keys });
+    } catch (err) {
+      log(`  下载 ${entry.name} 失败：${err.message}，该条目继续走 GitHub`);
+    }
+  }
+  return staged;
 }
 
 async function main() {
@@ -262,6 +335,15 @@ async function main() {
     }
   }
 
+  // win/linux 的包搬一份到 Gitee，latest.json 里的地址才能改成国内直链
+  let staged = [];
+  if (MIRROR_CI) {
+    staged = await stageCiArtifacts(platforms, giteeDl);
+    for (const item of staged) {
+      for (const key of item.keys) platforms[key] = { ...platforms[key], url: `${giteeDl}/${item.name}` };
+    }
+  }
+
   const meta = {
     version,
     notes: `DevKit v${version}`,
@@ -279,6 +361,7 @@ async function main() {
     ...(existsSync(dmgPath) ? [{ path: dmgPath, name: dmg }] : []),
     { path: art.tarPath, name: tar },
     { path: art.sigPath, name: `${tar}.sig` },
+    ...staged,
   ];
 
   assertTagOnGitee(tag);
@@ -298,9 +381,12 @@ async function main() {
 
   console.log(`\n发布完成：${tag}`);
   console.log(`更新检查地址：https://gitee.com/${OWNER}/${REPO}/raw/master/release/latest.json`);
-  console.log(`本次平台条目：${Object.keys(platforms).join(', ')}`);
+  const onGitee = Object.entries(platforms).filter(([, v]) => v.url.startsWith(giteeDl)).map(([k]) => k);
+  const onGithub = Object.entries(platforms).filter(([, v]) => !v.url.startsWith(giteeDl)).map(([k]) => k);
+  console.log(`Gitee 直链：${onGitee.join(', ')}`);
+  if (onGithub.length) console.log(`仍指向 GitHub：${onGithub.join(', ')}（体积超 100MB 或下载失败）`);
   if (!Object.keys(platforms).some((k) => !k.startsWith('darwin'))) {
-    console.log('提示：Windows/Linux 条目还没合并，等 CI 跑完再执行一次 npm run publish:gitee -- --merge-ci --wait-ci');
+    console.log('提示：Windows/Linux 条目还没合并，等 CI 跑完再执行一次 npm run publish:gitee -- --wait-ci');
   }
   console.log('别忘了提交清单：git add release/latest.json && git commit -m "release: ' + tag + '" && git push origin master');
 }

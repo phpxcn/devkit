@@ -184,16 +184,18 @@ npm version patch          # 改版本 + 提交 + 打 tag（minor / major 同理
 npm run release            # 本机构建 macOS：dmg + .app.tar.gz + .sig，写好 release/latest.json
 git add release/latest.json && git commit -m "release: v$(node -p "require('./package.json').version")"
 git push origin master --tags        # 推 tag 触发 CI 构建三平台，挂到 GitHub Release
-npm run publish:gitee -- --wait-ci   # 传 mac 包到 Gitee，等 CI 完成后合并 Windows/Linux 条目
+npm run publish:gitee -- --wait-ci   # 传 mac 包、下载 CI 的 win/linux 包一起传 Gitee，并把清单改成国内直链
 ```
 
-`publish:gitee` 做的事：按当前版本号找到（或新建）Gitee 发行版 → 传 dmg / `.app.tar.gz` / `.sig` → 把 `latest.json` 里的 macOS 地址改写为 Gitee 直链、合并 CI 那份里的 `windows-x86_64` / `linux-x86_64` 条目 → 传 `latest.json` → 更新仓库里的 `release/latest.json`。同名附件会先删再传，所以重跑是安全的。
+`publish:gitee` 做的事：按当前版本号找到（或新建）Gitee 发行版 → 传 dmg / `.app.tar.gz` / `.sig` → 取 CI 那份 `latest.json`，把 `windows-x86_64`（exe）、`linux-x86_64-deb` 的安装包下载下来一并上传 → 把这些条目和 macOS 的地址都改写成 Gitee 直链 → 传 `latest.json` → 更新仓库里的 `release/latest.json`。同名且同大小的附件会跳过（`--force` 强制重传），所以重跑很便宜。
+
+`linux-x86_64` / `linux-x86_64-appimage` 指向的 AppImage 有 101MB，超过 Gitee 单文件 100MB 上限，脚本会直接跳过并保留 GitHub 地址——这是唯一还走 GitHub 的条目，要彻底国内化只能换 GVP（200MB）或让 AppImage 瘦身。只想合并条目、不传包时加 `--no-mirror`。
 
 令牌：Gitee 私人令牌（只勾 `projects`）放 `GITEE_TOKEN`，或写到 `~/.config/devkit/gitee-token`（权限 600）。忘了推 tag 时脚本会直接报「Gitee 上还没有 vX，先 push」，不会建出半截发行版。
 
 > 注意：`npm version` 要求工作区干净，所以每次都要先提交手上的改动；`latest.json` 只能等打包后才生成，因此每个版本会有「版本号」和「更新清单」两个提交。
 
-> Gitee 附件单文件上限 100MB、单仓库附件总量 1G（社区版），一版约 50MB，发十个版本左右需要清理旧发行版的附件。
+> Gitee 附件单文件上限 100MB、单仓库附件总量 1G（社区版）。镜像之后一版约 100MB（mac 50 + exe 20 + deb 29），十个版本左右就会顶满，届时清掉旧发行版的附件即可。
 
 macOS 上应用未做代码签名/公证，首次打开仍需右键「打开」；自动更新本身不依赖 Apple 证书，但要走 Gatekeeper 校验的分发渠道时，建议补上 Developer ID 签名与公证。
 
