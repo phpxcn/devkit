@@ -154,15 +154,17 @@ const THEME: &str = concat!(
     "</a:fmtScheme></a:themeElements></a:theme>"
 );
 
-pub struct SlideImage<'a> {
-    pub width: u32,
-    pub height: u32,
-    pub png: &'a [u8],
-}
-
-/// 每页图片一屏，幻灯片尺寸与 PDF 页面一致（EMU = 点 × 12700）
-pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: f64) -> Result<(), String> {
-    if slides.is_empty() {
+/// 每页图片一屏，幻灯片尺寸与 PDF 页面一致（EMU = 点 × 12700）。
+///
+/// `page_png` 按索引（0 起）现取现写，调用方不必把整本 PDF 的图片都攒在内存里。
+pub fn write_pptx(
+    out: &Path,
+    slide_count: usize,
+    page_w_pt: f64,
+    page_h_pt: f64,
+    mut page_png: impl FnMut(usize) -> Result<Vec<u8>, String>,
+) -> Result<(), String> {
+    if slide_count == 0 {
         return Err("没有可转换成幻灯片的页面".into());
     }
     let cx = (page_w_pt * 12700.0).round() as i64;
@@ -182,7 +184,7 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
          <Override PartName=\"/ppt/theme/theme1.xml\" \
          ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/>"
     );
-    for i in 1..=slides.len() {
+    for i in 1..=slide_count {
         content_types.push_str(&format!(
             "<Override PartName=\"/ppt/slides/slide{i}.xml\" \
              ContentType=\"application/vnd.openxmlformats-officedocument.presentationml.slide+xml\"/>"
@@ -202,7 +204,7 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
          <p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst>\
          <p:sldIdLst>"
     );
-    for i in 1..=slides.len() {
+    for i in 1..=slide_count {
         presentation.push_str(&format!("<p:sldId id=\"{}\" r:id=\"rId{}\"/>", 255 + i, i + 1));
     }
     presentation.push_str(&format!(
@@ -215,7 +217,7 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
          Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster\" \
          Target=\"slideMasters/slideMaster1.xml\"/>",
     );
-    for i in 1..=slides.len() {
+    for i in 1..=slide_count {
         pres_rels.push_str(&format!(
             "<Relationship Id=\"rId{}\" \
              Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide\" \
@@ -227,7 +229,7 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
         "<Relationship Id=\"rId{}\" \
          Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme\" \
          Target=\"theme/theme1.xml\"/></Relationships>",
-        slides.len() + 2
+        slide_count + 2
     ));
 
     let empty_tree = format!(
@@ -288,8 +290,9 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
     )?;
     put(&mut zip, "ppt/theme/theme1.xml", THEME.as_bytes())?;
 
-    for (index, slide) in slides.iter().enumerate() {
+    for index in 0..slide_count {
         let number = index + 1;
+        let png = page_png(index)?;
         let slide_xml = format!(
             "{XML_HEAD}<p:sld xmlns:a=\"{NS_A}\" xmlns:r=\"{NS_R}\" xmlns:p=\"{NS_P}\">\
              <p:cSld><p:spTree>\
@@ -315,7 +318,7 @@ pub fn write_pptx(out: &Path, slides: &[SlideImage], page_w_pt: f64, page_h_pt: 
             &format!("ppt/slides/_rels/slide{number}.xml.rels"),
             slide_rels.as_bytes(),
         )?;
-        put(&mut zip, &format!("ppt/media/image{number}.png"), slide.png)?;
+        put(&mut zip, &format!("ppt/media/image{number}.png"), &png)?;
     }
 
     finish(zip)

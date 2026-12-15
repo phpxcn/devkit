@@ -43,22 +43,39 @@ fn font_candidates() -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn cjk_font() -> Option<(&'static str, Vec<u8>)> {
-    for (family, path) in font_candidates() {
-        if let Ok(bytes) = std::fs::read(path) {
-            // 超大字体集合（>40MB）解析太慢，跳过
-            if bytes.len() < 40 * 1024 * 1024 {
-                return Some((family, bytes));
-            }
-        }
-    }
-    None
+/// 选中的中文字体：只记族名和路径，字体字节按需读一次
+struct CjkFont {
+    family: &'static str,
+    path: &'static str,
+}
+
+/// 只探一次候选字体（看文件是否存在、体积是否可接受），不读内容。
+///
+/// 之前每次导出都要 `fs::read` 一整份字体（macOS 的 Hiragino 有 22MB），
+/// 仅仅为了拿族名。
+fn cjk_font() -> Option<&'static CjkFont> {
+    static FONT: OnceLock<Option<CjkFont>> = OnceLock::new();
+    FONT
+        .get_or_init(|| {
+            font_candidates().iter().find_map(|(family, path)| {
+                let meta = std::fs::metadata(path).ok()?;
+                // 超大字体集合（>40MB）解析太慢，跳过
+                if meta.is_file() && meta.len() < 40 * 1024 * 1024 {
+                    Some(CjkFont { family, path })
+                } else {
+                    None
+                }
+            })
+        })
+        .as_ref()
 }
 
 fn render_env() -> Result<&'static RenderEnvironment, String> {
     static ENV: OnceLock<Option<RenderEnvironment>> = OnceLock::new();
     let env = ENV.get_or_init(|| {
-        let (_, bytes) = cjk_font()?;
+        // 字体字节只在建环境时读一次，之后由 Typst 的字体簿持有
+        let font = cjk_font()?;
+        let bytes = std::fs::read(font.path).ok()?;
         RenderEnvironment::builder()
             .font_set(FontSet::bundled_plus_font_files(vec![bytes]))
             .build()
@@ -318,9 +335,11 @@ pub fn md_to_pdf(markdown: String, page_size: String) -> Result<String, String> 
     if markdown.trim().is_empty() {
         return Err("没有可转换的内容".into());
     }
-    let (family, _) = cjk_font().ok_or_else(|| {
-        "未找到可用的中文字体（macOS 需要 Hiragino/PingFang，Windows 需要微软雅黑）".to_string()
-    })?;
+    let family = cjk_font()
+        .ok_or_else(|| {
+            "未找到可用的中文字体（macOS 需要 Hiragino/PingFang，Windows 需要微软雅黑）".to_string()
+        })?
+        .family;
     let env = render_env()?;
     let source = markdown_to_typst(&markdown, &page_size, family);
     let pdf = render_pdf(&Project::from_source(source), env).map_err(readable_error)?;
@@ -339,7 +358,7 @@ mod tests {
     #[test]
     fn converts_sample_markdown() {
         let md = "# 标题\n\n正文 **加粗** 与 `code`。\n\n- 一\n- 二\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n";
-        let (family, _) = cjk_font().expect("需要系统中文字体");
+        let family = cjk_font().expect("需要系统中文字体").family;
         let src = markdown_to_typst(md, "A4", family);
         assert!(src.contains("#heading(level: 1)"));
         assert!(src.contains("#table("));

@@ -71,49 +71,73 @@ fn instance() -> Result<&'static Pdfium, String> {
     cached.as_ref().ok_or_else(|| MISSING_HINT.to_string())
 }
 
-/// 把 PDF 每页渲染成 PNG。`scale` 是相对 72dpi 的倍数（2.0 ≈ 144dpi）。
-pub fn render_pages(path: &Path, scale: f64) -> Result<Vec<RenderedPage>, String> {
-    let pdfium = instance()?;
-    let scale = if scale.is_finite() && scale > 0.1 { scale } else { 2.0 };
+/// 按页栅格化器：文档只打开一次，渲染完的页面交给调用方，随即释放。
+///
+/// 之前的实现一次把整本 PDF 渲成 `Vec<RenderedPage>`，即使只要 1~3 页也会
+/// 把每页的 RGBA 位图与 PNG 全留在内存里（A4@2x 单页 RGBA 约 8MB）。
+pub struct PageRenderer {
+    doc: PdfDocument<'static>,
+    scale: f64,
+}
 
-    let doc = pdfium
-        .load_pdf_from_file(path, None)
-        .map_err(|e| format!("打开 PDF 失败（可能已加密）: {e}"))?;
+impl PageRenderer {
+    /// `scale` 是相对 72dpi 的倍数（2.0 ≈ 144dpi），非法值按 2.0 处理。
+    pub fn open(path: &Path, scale: f64) -> Result<Self, String> {
+        let pdfium = instance()?;
+        let scale = if scale.is_finite() && scale > 0.1 { scale } else { 2.0 };
 
-    let pages = doc.pages();
-    let total = pages.len();
-    if total == 0 {
-        return Err("PDF 里没有页面".into());
+        let doc = pdfium
+            .load_pdf_from_file(path, None)
+            .map_err(|e| format!("打开 PDF 失败（可能已加密）: {e}"))?;
+
+        if doc.pages().len() == 0 {
+            return Err("PDF 里没有页面".into());
+        }
+
+        Ok(Self { doc, scale })
     }
 
-    let mut out = Vec::with_capacity(total as usize);
-    for index in 0..total {
-        let page = pages
-            .get(index)
-            .map_err(|e| format!("读取第 {} 页失败: {e}", index + 1))?;
+    pub fn total(&self) -> u32 {
+        self.doc.pages().len().max(0) as u32
+    }
 
-        let width_px = (page.width().value as f64 * scale).round().max(1.0) as i32;
+    /// 渲染完的尺寸除以它就是 PDF 的点尺寸
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// 渲染第 `page_no` 页（从 1 开始）
+    pub fn render(&self, page_no: u32) -> Result<RenderedPage, String> {
+        let pages = self.doc.pages();
+        let index = page_no.saturating_sub(1);
+        if page_no == 0 || index >= self.total() {
+            return Err(format!("页码超出范围: {page_no}（共 {} 页）", pages.len()));
+        }
+
+        let page = pages
+            .get(index as i32)
+            .map_err(|e| format!("读取第 {page_no} 页失败: {e}"))?;
+
+        let width_px = (page.width().value as f64 * self.scale).round().max(1.0) as i32;
         let config = PdfRenderConfig::new()
             .set_target_width(width_px)
             .set_clear_color(PdfColor::WHITE);
 
         let bitmap = page
             .render_with_config(&config)
-            .map_err(|e| format!("渲染第 {} 页失败: {e}", index + 1))?;
+            .map_err(|e| format!("渲染第 {page_no} 页失败: {e}"))?;
 
         let width = bitmap.width() as u32;
         let height = bitmap.height() as u32;
         let rgba = bitmap.as_rgba_bytes();
         let png = encode_png(width, height, &rgba)?;
 
-        out.push(RenderedPage {
+        Ok(RenderedPage {
             width,
             height,
             png,
-        });
+        })
     }
-
-    Ok(out)
 }
 
 /// 用 png crate 把 RGBA 缓冲编码成 PNG
