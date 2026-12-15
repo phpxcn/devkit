@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "DevKit",
-  "version": "2.0.0",
+  "version": "2.0.4",
   "identifier": "com.phpxcn.devkit",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -50,6 +50,16 @@
     },
     "resources": [
       "resources/pdfium/*"
-    ]
+    ],
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFFRkZEMDE5NUMxRTM1RDkKUldUWk5SNWNHZEQvSHExVGhvODVybFVLdjdYcFAvQU1XSUN4QkFmb1MrRi9NZDgySytaWDBiZ3gK",
+      "endpoints": [
+        "https://github.com/phpxcn/devkit/releases/latest/download/latest.json",
+        "https://gitee.com/phpxcn/devkit/raw/master/release/latest.json"
+      ]
+    }
   }
 }

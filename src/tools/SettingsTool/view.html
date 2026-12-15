@@ -79,9 +79,28 @@
       <div class="settings-row">
         <div class="settings-label">
           <div class="settings-name">工坊 DevKit</div>
-          <div class="settings-desc">Tauri 2 + Rust · 本地处理，不联网</div>
+          <div class="settings-desc">Tauri 2 + Rust · 本地处理；仅检查更新时联网</div>
         </div>
         <div class="settings-value" id="settings-version">v—</div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <div class="settings-name">版本更新</div>
+          <div class="settings-desc" id="settings-update-status">更新包经签名校验，安装后重开应用生效</div>
+        </div>
+        <div class="settings-actions">
+          <button class="btn btn-secondary btn-sm" id="settings-update-btn" type="button">检查更新</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label">
+          <div class="settings-name">启动时自动检查</div>
+          <div class="settings-desc">打开应用时静默向 GitHub 查一次版本，失败不提示</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settings-auto-update" checked />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
       </div>
       <div class="settings-row">
         <div class="settings-label">

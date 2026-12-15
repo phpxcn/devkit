@@ -151,6 +151,33 @@ curl -L https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pd
 cp lib/libpdfium.so src-tauri/resources/pdfium/
 ```
 
+## 版本更新与发版
+
+应用内置自动更新（`tauri-plugin-updater` + minisign 签名校验）：
+
+- 设置页「版本更新」可手动检查；「启动时自动检查」默认打开，启动 2.5 秒后静默查一次，失败不打扰。
+- 检查地址：`https://github.com/phpxcn/devkit/releases/latest/download/latest.json`，失败再试 `https://gitee.com/phpxcn/devkit/raw/master/release/latest.json`。
+- 下载的更新包必须通过内置公钥验签才安装，验签失败只会提示错误、不会替换应用。
+- 安装完成后需要退出并重新打开应用（不做自动重启）。
+
+签名私钥在 `~/.tauri/devkit.key`（**不入库、丢了就再也签不出可用的更新包**），公钥写在 `tauri.conf.json` 的 `plugins.updater.pubkey`。
+
+发版流程：
+
+```bash
+# 1. 改版本号（tauri.conf.json 是唯一来源，package.json 跟着改）
+# 2. 带私钥打包，tauri 会顺带产出 .app.tar.gz 与 .sig
+export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/devkit.key)"
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
+npm run app:build
+# 3. 生成版本清单（改名为带版本号的文件，写入 latest.json）
+node scripts/release-meta.mjs
+```
+
+然后把 `DevKit_<版本>_aarch64.app.tar.gz`、`latest.json` 传到 GitHub Release（tag 必须是 `v<版本>`），并把 `release/latest.json` 提交到仓库——它是国内 Gitee 那条备用检查地址。
+
+macOS 上应用未做代码签名/公证，首次打开仍需右键「打开」；自动更新本身不依赖 Apple 证书，但要走 Gatekeeper 校验的分发渠道时，建议补上 Developer ID 签名与公证。
+
 ## Markdown 转 PDF
 
 排版由内置的 **Typst** 引擎完成（`md_to_pdf`），不需要装 LibreOffice、Office 或任何外部程序：
