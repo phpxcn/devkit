@@ -4,3 +4,7 @@ src-tauri/target/
 src-tauri/gen/schemas/
 .DS_Store
 *.log
+
+# 更新签名私钥：绝不能入库（误拷进来时兜底）
+*.key
+!*.pub
