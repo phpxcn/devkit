@@ -12,7 +12,8 @@
     "app:dev": "tauri dev",
     "app:build": "tauri build",
     "release": "bash scripts/release.sh",
-    "release:meta": "node scripts/release-meta.mjs"
+    "release:meta": "node scripts/release-meta.mjs",
+    "version": "node scripts/sync-version.mjs && git add src-tauri/Cargo.toml"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",
