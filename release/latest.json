@@ -1,11 +1,11 @@
 {
   "version": "2.0.6",
   "notes": "DevKit v2.0.6",
-  "pub_date": "2026-12-15T07:59:44Z",
+  "pub_date": "2026-12-15T08:04:44Z",
   "platforms": {
     "darwin-aarch64": {
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSG51MEMyb293bUN1RS9jcTZtem53REEwcWdLYkZDSkdZS0ZsaHUzZExFZ3BMMFJMdnp0Uk1wVEVVOWg3dEdwSEhSelMyOURQSDdGUWNzd054Z29CSXdvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzIxNTg0CWZpbGU6RGV2S2l0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuNgpGOU5XZE8rWU5ia3JXV0k0SnAxRFVoZUxGYVozMVdTaERBWlhlUmsxY0lETW1tMGRWWWVTU1FzSXkyUnErVEhLYjhGT2p2RlJWMFJHWmVJMXN0bnhEZz09Cg==",
-      "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_aarch64.app.tar.gz"
+      "url": "https://gitee.com/phpxcn/devkit/releases/download/v2.0.6/DevKit_2.0.6_aarch64.app.tar.gz"
     }
   }
 }
