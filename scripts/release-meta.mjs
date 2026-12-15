@@ -14,13 +14,17 @@ import { readFileSync, writeFileSync, existsSync, renameSync, readdirSync, mkdir
 import { join, basename } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const CONF = join(ROOT, 'src-tauri/tauri.conf.json');
+const PKG = join(ROOT, 'package.json');
 const BUNDLE_MAC = join(ROOT, 'src-tauri/target/release/bundle/macos');
 const BUNDLE_WIN = join(ROOT, 'src-tauri/target/release/bundle/nsis');
 const META = join(ROOT, 'release/latest.json');
 
-const conf = JSON.parse(readFileSync(CONF, 'utf8'));
-const version = conf.version;
+// 版本唯一来源：package.json（npm version patch 改的就是它，tauri 也从这里读）
+const version = JSON.parse(readFileSync(PKG, 'utf8')).version;
+if (!version) {
+  console.error('package.json 里没有 version');
+  process.exit(1);
+}
 const repo = 'https://github.com/phpxcn/devkit';
 const tag = `v${version}`;
 const dl = `${repo}/releases/download/${tag}`;

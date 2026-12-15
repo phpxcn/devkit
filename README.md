@@ -160,21 +160,22 @@ cp lib/libpdfium.so src-tauri/resources/pdfium/
 - 下载的更新包必须通过内置公钥验签才安装，验签失败只会提示错误、不会替换应用。
 - 安装完成后需要退出并重新打开应用（不做自动重启）。
 
-签名私钥在 `~/.tauri/devkit.key`（**不入库、丢了就再也签不出可用的更新包**），公钥写在 `tauri.conf.json` 的 `plugins.updater.pubkey`。
+签名私钥在 `~/.tauri/devkit.key`（**不入库、丢了就再也签不出可用的更新包**；打包脚本默认读这里，可用 `DEVKIT_SIGNING_KEY` 改路径），公钥写在 `tauri.conf.json` 的 `plugins.updater.pubkey`。
 
-发版流程：
+版本号只有一个地方：`package.json`。`tauri.conf.json` 的 `version` 指向 `"../package.json"`，所以程序里显示的版本、安装包文件名、`latest.json` 全跟着它走。
+
+每次发版：
 
 ```bash
-# 1. 改版本号（tauri.conf.json 是唯一来源，package.json 跟着改）
-# 2. 带私钥打包，tauri 会顺带产出 .app.tar.gz 与 .sig
-export TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/devkit.key)"
-export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""
-npm run app:build
-# 3. 生成版本清单（改名为带版本号的文件，写入 latest.json）
-node scripts/release-meta.mjs
+npm version patch          # 改版本 + 提交 + 打 tag（minor / major 同理）
+npm run release            # 构建 app/dmg，产出 .app.tar.gz 与 .sig，写好 release/latest.json
+git add release/latest.json && git commit -m "release: v$(node -p "require('./package.json').version")"
+git push origin master --tags
 ```
 
-然后把 `DevKit_<版本>_aarch64.app.tar.gz`、`latest.json` 传到 GitHub Release（tag 必须是 `v<版本>`），并把 `release/latest.json` 提交到仓库——它是国内 Gitee 那条备用检查地址。
+最后在 GitHub 建一个与 npm 打的 tag 同名的 Release，上传 `DevKit_<版本>_aarch64.app.tar.gz` 和 `latest.json`。`release/latest.json` 之所以要进仓库，是因为它是 Gitee 那条备用检查地址的内容。
+
+> 注意：`npm version` 要求工作区干净，所以每次都要先提交手上的改动；`latest.json` 只能等打包后才生成，因此每个版本会有「版本号」和「更新清单」两个提交。
 
 macOS 上应用未做代码签名/公证，首次打开仍需右键「打开」；自动更新本身不依赖 Apple 证书，但要走 Gatekeeper 校验的分发渠道时，建议补上 Developer ID 签名与公证。
 

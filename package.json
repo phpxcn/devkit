@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "release": "bash scripts/release.sh",
+    "release:meta": "node scripts/release-meta.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.9.0",

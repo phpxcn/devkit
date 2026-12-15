@@ -1,6 +1,6 @@
 [package]
 name = "devkit"
-version = "2.0.0"
+version = "2.0.4"
 description = "专业开发者的一站式效率工具箱"
 authors = ["phpxcn"]
 edition = "2021"

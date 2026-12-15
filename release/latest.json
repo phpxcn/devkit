@@ -1,10 +1,10 @@
 {
   "version": "2.0.4",
   "notes": "DevKit v2.0.4",
-  "pub_date": "2026-12-15T06:32:22Z",
+  "pub_date": "2026-12-15T06:44:43Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSGlRV0MrMlpWK2lMd2ovTEQwUnEwNDNrQlU1K0YzaklLOFltc1hDTEUxeE1aekFVUUduSEJSUlBQMmk5WFV2VW1BU2p6ZGxVU2FGeFQ2TDFqRDhnL3dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzE2MzM3CWZpbGU6RGV2S2l0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuNAp2UEljRmora09DR3RoTERLdkJpNjdBVWhrekJ6ZjZybnhtVVV2SXZ3MzhkK2lQa0ZwL1htdFdyZUtGeThHREJqMXN0SFlEcFpKdGc4ZnEvWWFZcDhEQT09Cg==",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUWk5SNWNHZEQvSHFVQVBNa3lqK3ZpZWVlZHZsWUNmS0VnTFN3eWh4THZndURNVFZ0MkV0cGc1M3Y4TjVpMUNGNUdwcGNtTEtKNzZyY0V6TXN6bkZQNGF2RjdLN3ZSbHdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MzE3MDgzCWZpbGU6RGV2S2l0LmFwcC50YXIuZ3oJdmVyc2lvbjoyLjAuNApVemZuMW1nQm16MUxDK3NCV2ZUYUkzaHZlczVpTEFTeHp5Ujl2bkpmZTRhZHFxUzZCc3hmYm5hL0I5bjdXUHdKOWxKMyttWHRmRkNRUmRPKzBFb0tBZz09Cg==",
       "url": "https://github.com/phpxcn/devkit/releases/download/v2.0.4/DevKit_2.0.4_aarch64.app.tar.gz"
     }
   }
